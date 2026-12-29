@@ -71,6 +71,7 @@ public final class TelegramRootController: UINavigationController, UITabBarContr
             chatListController?.configureNavigation(tabBarController.navigationItem, root: self)
         } else {
             tabBarController.navigationItem.searchController?.isActive = false
+            tabBarController.navigationItem.searchController = nil
         }
     }
 
