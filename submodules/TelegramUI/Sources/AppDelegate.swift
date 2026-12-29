@@ -1,3 +1,55 @@
+#if INDEPENDENT_BACKEND
+import UIKit
+import UserNotifications
+
+// The application scene uses the same lifecycle dispatcher as the stock app.
+// No Telegram accounts, push registration, telemetry or MTProto in this build.
+@objc(AppDelegate) final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    var window: UIWindow?
+    private let privacyCover = UIView()
+    private let backend = IndependentBackend()
+
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func attach(scene: UIWindowScene, connectionOptions: UIScene.ConnectionOptions) {
+        let window = UIWindow(windowScene: scene)
+        self.window = window
+        let root = TelegramRootController(context: backend.session)
+        window.rootViewController = root
+        window.makeKeyAndVisible()
+        backend.attach(to: root.view)
+    }
+
+    func handleDidBecomeActive() {
+        privacyCover.removeFromSuperview()
+        Task { await backend.session.refresh() }
+    }
+
+    func handleWillResignActive() {
+        guard let window = window else { return }
+        privacyCover.backgroundColor = .systemBackground
+        privacyCover.frame = window.bounds
+        privacyCover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        window.addSubview(privacyCover)
+    }
+
+    func handleDidEnterBackground() { handleWillResignActive() }
+    func handleWillEnterForeground() {}
+    func handleOpenURL(_ url: URL) {}
+    func handleUserActivity(_ activity: NSUserActivity) {}
+    func handleShortcutItem(_ item: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        completionHandler(false)
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completion: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completion([.banner, .sound])
+    }
+}
+#else
 import UIKit
 import SwiftSignalKit
 import Display
@@ -1873,17 +1925,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         return true
     }
     
-    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
-        let configuration = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
-        // Only the application-role scene owns the app's window and drives app-wide life-cycle
-        // state. Other roles (e.g. an external display) get no delegate at all, so they cannot
-        // take the account offline or dismiss overlays while the app is foreground on the phone.
-        if connectingSceneSession.role == .windowApplication {
-            configuration.delegateClass = SceneDelegate.self
-        }
-        return configuration
-    }
-
     func attach(scene: UIWindowScene, connectionOptions: UIScene.ConnectionOptions) {
         self.statusBarHost?.scene = scene
         self.window?.windowScene = scene
@@ -3788,4 +3829,19 @@ private final class NavigationBarOverflowMenuReferenceSource: ContextReferenceCo
     func transitionInfo() -> ContextControllerReferenceViewInfo? {
         return ContextControllerReferenceViewInfo(referenceView: self.sourceView, contentAreaInScreenSpace: mainWindowScreenBounds)
     }
+}
+#endif
+// Both account stacks use the same primary-scene selection.
+extension AppDelegate {
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+        // Only the application-role scene owns the app's window and drives app-wide life-cycle
+        // state. Other roles (e.g. an external display) get no delegate at all, so they cannot
+        // take the account offline or dismiss overlays while the app is foreground on the phone.
+        if connectingSceneSession.role == .windowApplication {
+            configuration.delegateClass = SceneDelegate.self
+        }
+        return configuration
+    }
+
 }

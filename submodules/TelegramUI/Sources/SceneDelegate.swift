@@ -97,7 +97,7 @@ import UIKit
         appDelegate.handleShortcutItem(shortcutItem, completionHandler: completionHandler)
     }
 
-    #if !targetEnvironment(macCatalyst)
+    #if !targetEnvironment(macCatalyst) && !INDEPENDENT_BACKEND
     @available(iOS 26.0, *)
     func preferredWindowingControlStyle(for windowScene: UIWindowScene) -> UIWindowScene.WindowingControlStyle {
         return .minimal

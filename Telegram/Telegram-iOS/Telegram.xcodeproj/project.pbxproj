@@ -1,0 +1,220 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		F0ACA0000000000000BF0000 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0000; };
+		F0ACA0000000000000BF0001 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0001; };
+		F0ACA0000000000000BF0002 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0002; };
+		F0ACA0000000000000BF0003 /* IndependentBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0003; };
+		F0ACA0000000000000BF0004 /* Vault.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0004; };
+		F0ACA0000000000000BF0005 /* PinnedTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0005; };
+		F0ACA0000000000000BF0006 /* IndependentAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0006; };
+		F0ACA0000000000000BF0007 /* TelegramRootController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0007; };
+		F0ACA0000000000000BF0008 /* ChatListItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0008; };
+		F0ACA0000000000000BF0009 /* ChatListBadgeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0009; };
+		F0ACA0000000000000BF000A /* ChatListController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF000A; };
+		F0ACA0000000000000BF000B /* ChatController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF000B; };
+		F0ACA0000000000000BF000C /* ChatNavigationButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF000C; };
+		F0ACA0000000000000BF000D /* ChatControllerNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF000D; };
+		F0ACA0000000000000BF000E /* ChatMessageBubbleItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF000E; };
+		F0ACA0000000000000BF000F /* ChatTextInputPanelNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF000F; };
+		F0ACA0000000000000BF0010 /* ChatTextInputFontMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0010; };
+		F0ACA0000000000000BF0011 /* AvatarPlaceholderColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0011; };
+		F0ACA0000000000000BF0012 /* ZoomableContentGalleryItemNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0012; };
+		F0ACA0000000000000BF0013 /* ChatMessageBubbleImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0013; };
+		F0ACA0000000000000BF0014 /* ChatTextInputPlaceholderLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0014; };
+		F0ACA0000000000000BF0015 /* ChatTextInputActionControlsWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0015; };
+		F0ACA0000000000000BF0016 /* HighlightTrackingButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0016; };
+		F0ACA0000000000000BF0017 /* EmojiText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0017; };
+		F0ACA0000000000000BF0018 /* DaySeparatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0018; };
+		F0ACA0000000000000BF0019 /* web in Resources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF0019; };
+		F0ACA0000000000000BF001A /* COPYING in Resources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF001A; };
+		F0ACA0000000000000BF001B /* ORIGINS.md in Resources */ = {isa = PBXBuildFile; fileRef = F0ACA0000000000000AF001B; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F0ACA0000000000000AF0000 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "main.m"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0001 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/TelegramUI/Sources/SceneDelegate.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0002 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/TelegramUI/Sources/AppDelegate.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0003 /* IndependentBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../IndependentBackend/IndependentBackend.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0004 /* Vault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../IndependentBackend/Vault.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0005 /* PinnedTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../IndependentBackend/PinnedTransport.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0006 /* IndependentAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../IndependentBackend/IndependentAccount.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0007 /* TelegramRootController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/TelegramUI/Sources/TelegramRootController.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0008 /* ChatListItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/ChatListUI/Sources/Node/ChatListItem.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0009 /* ChatListBadgeNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/ChatListUI/Sources/Node/ChatListBadgeNode.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF000A /* ChatListController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/ChatListUI/Sources/ChatListController.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF000B /* ChatController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/TelegramUI/Sources/ChatController.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF000C /* ChatNavigationButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/TelegramUI/Components/Chat/ChatNavigationButton/Sources/ChatNavigationButton.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF000D /* ChatControllerNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/TelegramUI/Sources/ChatControllerNode.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF000E /* ChatMessageBubbleItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../IndependentBackend/ChatMessageBubbleItem.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF000F /* ChatTextInputPanelNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0010 /* ChatTextInputFontMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputFontMetrics.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0011 /* AvatarPlaceholderColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/AvatarPlaceholderColors/Sources/AvatarPlaceholderColors.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0012 /* ZoomableContentGalleryItemNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/GalleryUI/Sources/ZoomableContentGalleryItemNode.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0013 /* ChatMessageBubbleImages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/TelegramPresentationData/Sources/ChatMessageBubbleImages.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0014 /* ChatTextInputPlaceholderLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPlaceholderLayout.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0015 /* ChatTextInputActionControlsWidth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputActionControlsWidth.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0016 /* HighlightTrackingButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../submodules/Display/Source/HighlightTrackingButton.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0017 /* EmojiText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../WatchApp/tgwatch Watch App/Messages/EmojiText.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0018 /* DaySeparatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../IndependentBackend/DaySeparatorView.swift"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF0019 /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "../IndependentBackend/web"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF001A /* COPYING */ = {isa = PBXFileReference; lastKnownFileType = text; path = "../IndependentBackend/COPYING"; sourceTree = SOURCE_ROOT; };
+		F0ACA0000000000000AF001B /* ORIGINS.md */ = {isa = PBXFileReference; lastKnownFileType = text; path = "../IndependentBackend/ORIGINS.md"; sourceTree = SOURCE_ROOT; };
+		ABFE0000000000000000001A /* Telegram.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Telegram.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		ABFE00000000000000000019 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "../IndependentBackend/Info.plist"; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		ABFE00000000000000000007 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		ABFE00000000000000000001 = {isa = PBXGroup; children = (F0ACA0000000000000CC0000, F0ACA0000000000000CC0001, F0ACA0000000000000CC0002, ABFE00000000000000000003); sourceTree = "<group>"; };
+		ABFE00000000000000000003 /* Products */ = {isa = PBXGroup; children = (ABFE0000000000000000001A); name = Products; sourceTree = "<group>"; };
+		F0ACA0000000000000CC0000 /* Telegram-iOS */ = {isa = PBXGroup; children = (F0ACA0000000000000AF0000); name = "Telegram-iOS"; sourceTree = "<group>"; };
+		F0ACA0000000000000CC0001 /* Telegram UI */ = {isa = PBXGroup; children = (F0ACA0000000000000AF0001, F0ACA0000000000000AF0002, F0ACA0000000000000AF0007, F0ACA0000000000000AF0008, F0ACA0000000000000AF0009, F0ACA0000000000000AF000A, F0ACA0000000000000AF000B, F0ACA0000000000000AF000C, F0ACA0000000000000AF000D, F0ACA0000000000000AF000F, F0ACA0000000000000AF0010, F0ACA0000000000000AF0011, F0ACA0000000000000AF0012, F0ACA0000000000000AF0013, F0ACA0000000000000AF0014, F0ACA0000000000000AF0015, F0ACA0000000000000AF0016, F0ACA0000000000000AF0017); name = "Telegram UI"; sourceTree = "<group>"; };
+		F0ACA0000000000000CC0002 /* IndependentBackend */ = {isa = PBXGroup; children = (F0ACA0000000000000AF0003, F0ACA0000000000000AF0004, F0ACA0000000000000AF0005, F0ACA0000000000000AF0006, F0ACA0000000000000AF000E, F0ACA0000000000000AF0018, F0ACA0000000000000AF0019, F0ACA0000000000000AF001A, F0ACA0000000000000AF001B, ABFE00000000000000000019); name = "IndependentBackend"; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		ABFE00000000000000000004 /* Telegram */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ABFE0000000000000000000B;
+			buildPhases = (ABFE00000000000000000005, ABFE00000000000000000007, ABFE00000000000000000006);
+			buildRules = ();
+			dependencies = ();
+			name = Telegram;
+			productName = Telegram;
+			productReference = ABFE0000000000000000001A;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		ABFE00000000000000000000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = YES; LastSwiftUpdateCheck = 1500; LastUpgradeCheck = 1500; };
+			buildConfigurationList = ABFE0000000000000000000A;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = ABFE00000000000000000001;
+			productRefGroup = ABFE00000000000000000003;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (ABFE00000000000000000004);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		ABFE00000000000000000006 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (F0ACA0000000000000BF0019, F0ACA0000000000000BF001A, F0ACA0000000000000BF001B);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		ABFE00000000000000000005 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (F0ACA0000000000000BF0000, F0ACA0000000000000BF0001, F0ACA0000000000000BF0002, F0ACA0000000000000BF0003, F0ACA0000000000000BF0004, F0ACA0000000000000BF0005, F0ACA0000000000000BF0006, F0ACA0000000000000BF0007, F0ACA0000000000000BF0008, F0ACA0000000000000BF0009, F0ACA0000000000000BF000A, F0ACA0000000000000BF000B, F0ACA0000000000000BF000C, F0ACA0000000000000BF000D, F0ACA0000000000000BF000E, F0ACA0000000000000BF000F, F0ACA0000000000000BF0010, F0ACA0000000000000BF0011, F0ACA0000000000000BF0012, F0ACA0000000000000BF0013, F0ACA0000000000000BF0014, F0ACA0000000000000BF0015, F0ACA0000000000000BF0016, F0ACA0000000000000BF0017, F0ACA0000000000000BF0018);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+
+		ABFE0000000000000000000C = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		ABFE0000000000000000000E = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "../IndependentBackend/Info.plist";
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) INDEPENDENT_BACKEND";
+                GCC_PREPROCESSOR_DEFINITIONS = ("$(inherited)", "INDEPENDENT_BACKEND=1");
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 0.5.1;
+				PRODUCT_BUNDLE_IDENTIFIER = org.independentchat.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+
+		ABFE0000000000000000000D = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		ABFE0000000000000000000F = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "../IndependentBackend/Info.plist";
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) INDEPENDENT_BACKEND";
+                GCC_PREPROCESSOR_DEFINITIONS = ("$(inherited)", "INDEPENDENT_BACKEND=1");
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 0.5.1;
+				PRODUCT_BUNDLE_IDENTIFIER = org.independentchat.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		ABFE0000000000000000000A = {isa = XCConfigurationList; buildConfigurations = (ABFE0000000000000000000C, ABFE0000000000000000000D); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		ABFE0000000000000000000B = {isa = XCConfigurationList; buildConfigurations = (ABFE0000000000000000000E, ABFE0000000000000000000F); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = ABFE00000000000000000000 /* Project object */;
+}

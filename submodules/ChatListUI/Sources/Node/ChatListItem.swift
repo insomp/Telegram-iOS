@@ -1,3 +1,88 @@
+#if INDEPENDENT_BACKEND
+import UIKit
+import SwiftUI
+
+// Use the iPhone list's avatar, font and badge geometry with the backend's Room.
+final class ChatListItem: UITableViewCell {
+    private let titleLabel = UILabel()
+    private let previewLabel = UILabel()
+    private let dateLabel = UILabel()
+    private let status = UIImageView()
+    private let avatar = UILabel()
+    private let avatarBackground = UIView()
+    private let gradient = CAGradientLayer()
+    private let badge = ChatListBadgeNode()
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        avatar.textAlignment = .center
+        avatar.textColor = .white
+        avatar.clipsToBounds = true
+        avatarBackground.clipsToBounds = true
+        avatarBackground.layer.insertSublayer(gradient, at: 0)
+        contentView.addSubview(avatarBackground)
+        previewLabel.textColor = .secondaryLabel
+        previewLabel.numberOfLines = 2
+        status.contentMode = .scaleAspectFit
+        status.tintColor = .tertiaryLabel
+        for item in [avatar,titleLabel,previewLabel] { contentView.addSubview(item) }
+        dateLabel.textColor = .secondaryLabel
+        contentView.addSubview(dateLabel)
+        contentView.addSubview(badge)
+        contentView.addSubview(status)
+    }
+    required init?(coder: NSCoder) { return nil }
+
+    private var base: CGFloat { min(24, UIFont.preferredFont(forTextStyle: .body).pointSize) }
+    func update(_ room: Room) {
+        let palette = avatarPlaceholderGradientColors
+        let index = room.title.utf8.reduce(0) { ($0 * 33 + Int($1)) % palette.count }
+        gradient.colors = palette[index].reversed().map { $0.cgColor }
+        let words = room.title.split { $0.isWhitespace || $0 == "_" || $0 == "@" }
+        avatar.text = words.prefix(2).map { String($0.prefix(1)).uppercased() }.joined()
+        titleLabel.text = room.title
+        previewLabel.text = room.previewLine
+        dateLabel.text = nil
+        if let seconds = room.date, seconds > 0 {
+            let date = Date(timeIntervalSince1970: seconds)
+            let today = Calendar.current.isDateInToday(date)
+            dateLabel.text = DateFormatter.localizedString(from: date, dateStyle: today ? .none : .short,
+                                                           timeStyle: today ? .short : .none)
+        }
+        badge.update(room.unread, muted: room.muted, base: base)
+        status.image = UIImage(systemName: room.muted ? "bell.slash.fill" : room.symbol)
+        accessibilityIdentifier = "chatRow." + String(room.id)
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let bounds = contentView.bounds.inset(by: contentView.safeAreaInsets)
+        let diameter = ChatListRowMetrics.avatarDiameter(base)
+        avatar.frame = CGRect(x: bounds.minX + 12, y: floor(bounds.midY - diameter/2), width: diameter, height: diameter)
+        avatar.font = .systemFont(ofSize: floor(diameter * 26.0 / 60.0), weight: .medium)
+        avatarBackground.frame = avatar.frame
+        avatarBackground.layer.cornerRadius = diameter / 2
+        gradient.frame = avatar.bounds
+        let leftInset = bounds.minX + 24 + diameter
+        let right = bounds.maxX - 16
+        separatorInset = UIEdgeInsets(top: 0, left: leftInset, bottom: 0, right: 0)
+        titleLabel.font = .systemFont(ofSize: ChatListRowMetrics.titleSize(base), weight: .semibold)
+        previewLabel.font = .systemFont(ofSize: ChatListRowMetrics.textSize(base))
+        dateLabel.font = .systemFont(ofSize: floor(base * 14.0 / 17.0))
+        dateLabel.sizeToFit()
+        dateLabel.frame.origin = CGPoint(x: right-dateLabel.bounds.width, y: 10)
+        status.frame = CGRect(x: dateLabel.frame.minX-22, y: 11, width: 18, height: 18)
+        titleLabel.frame = CGRect(x: leftInset, y: 8, width: max(1,status.frame.minX-leftInset-4), height: ceil(titleLabel.font.lineHeight))
+        let size = badge.intrinsicContentSize
+        badge.frame = CGRect(x: right-size.width, y: bounds.maxY-size.height-12, width: size.width, height: size.height)
+        let previewWidth = max(1, (badge.isHidden ? right : badge.frame.minX-8) - leftInset)
+        let height = previewLabel.sizeThatFits(CGSize(width:previewWidth, height:bounds.height)).height
+        previewLabel.frame = CGRect(x:leftInset, y:titleLabel.frame.maxY+3, width:previewWidth,
+                                    height:min(height,bounds.maxY-titleLabel.frame.maxY-6))
+    }
+}
+#else
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -2291,7 +2376,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 }
             }
             
-            var avatarDiameter = min(60.0, floor(item.presentationData.fontSize.baseDisplaySize * 60.0 / 17.0))
+            var avatarDiameter = ChatListRowMetrics.avatarDiameter(item.presentationData.fontSize.baseDisplaySize)
             
             if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData, customMessageListData.commandPrefix != nil {
                 avatarDiameter = 40.0
@@ -2598,12 +2683,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         let currentCustomTextEntities = self.cachedCustomTextEntities
         
         return { [weak self] item, params, first, last, firstWithHeader, nextIsPinned, nextHasActiveRevealControls in
-            let titleFont = Font.semibold(floor(item.presentationData.fontSize.itemListBaseFontSize * 16.0 / 17.0))
-            let textFont = Font.regular(floor(item.presentationData.fontSize.itemListBaseFontSize * 15.0 / 17.0))
-            let italicTextFont = Font.italic(floor(item.presentationData.fontSize.itemListBaseFontSize * 15.0 / 17.0))
+            let titleFont = Font.semibold(ChatListRowMetrics.titleSize(item.presentationData.fontSize.itemListBaseFontSize))
+            let textFont = Font.regular(ChatListRowMetrics.textSize(item.presentationData.fontSize.itemListBaseFontSize))
+            let italicTextFont = Font.italic(ChatListRowMetrics.textSize(item.presentationData.fontSize.itemListBaseFontSize))
             let dateFont = Font.regular(floor(item.presentationData.fontSize.itemListBaseFontSize * 14.0 / 17.0))
-            let badgeFont = Font.with(size: floor(item.presentationData.fontSize.itemListBaseFontSize * 12.0 / 17.0), design: .regular, weight: .semibold, traits: [.monospacedNumbers])
-            let avatarBadgeFont = Font.with(size: floor(item.presentationData.fontSize.itemListBaseFontSize * 16.0 / 17.0), design: .regular, weight: .regular, traits: [.monospacedNumbers])
+            let badgeFont = Font.with(size: ChatListRowMetrics.badgeSize(item.presentationData.fontSize.itemListBaseFontSize), design: .regular, weight: .semibold, traits: [.monospacedNumbers])
+            let avatarBadgeFont = Font.with(size: ChatListRowMetrics.titleSize(item.presentationData.fontSize.itemListBaseFontSize), design: .regular, weight: .regular, traits: [.monospacedNumbers])
             
             let account = item.context.account
             var messages: [EngineMessage]
@@ -2871,7 +2956,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let enableChatListPhotos = true
             
             // if changed, adjust setupItem accordingly
-            var avatarDiameter = min(60.0, floor(item.presentationData.fontSize.baseDisplaySize * 60.0 / 17.0))
+            var avatarDiameter = ChatListRowMetrics.avatarDiameter(item.presentationData.fontSize.baseDisplaySize)
             let avatarLeftEdgeInset: CGFloat = item.useCommunityViewLayout ? 10.0 : 16.0
             let avatarLeftInset: CGFloat
             
@@ -2893,7 +2978,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 }
             }
             
-            let badgeDiameter = floor(item.presentationData.fontSize.baseDisplaySize * 20.0 / 17.0)
+            let badgeDiameter = ChatListRowMetrics.badgeDiameter(item.presentationData.fontSize.baseDisplaySize)
             let avatarBadgeDiameter: CGFloat = floor(floor(item.presentationData.fontSize.itemListBaseFontSize * 22.0 / 17.0))
             let avatarTimerBadgeDiameter: CGFloat = floor(floor(item.presentationData.fontSize.itemListBaseFontSize * 24.0 / 17.0))
             
@@ -3378,7 +3463,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         
                         if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData, let commandPrefix = customMessageListData.commandPrefix {
                             let mutableAttributedText = NSMutableAttributedString(attributedString: attributedText)
-                            let boldTextFont = Font.semibold(floor(item.presentationData.fontSize.itemListBaseFontSize * 15.0 / 17.0))
+                            let boldTextFont = Font.semibold(ChatListRowMetrics.textSize(item.presentationData.fontSize.itemListBaseFontSize))
                             mutableAttributedText.insert(NSAttributedString(string: commandPrefix + " ", font: boldTextFont, textColor: theme.titleColor), at: 0)
                             if let searchQuery = customMessageListData.searchQuery {
                                 let range = (mutableAttributedText.string as NSString).range(of: searchQuery)
@@ -4078,7 +4163,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             var actionButtonTitleNodeLayoutAndApply: (TextNodeLayout, () -> TextNode)?
             // The side list switches the open chat to a row; a bot's mini app button has no place there.
             if !item.editing, !item.interaction.isSideListMode, item.peerSelection == nil, case .none = badgeContent, case .none = mentionBadgeContent, case let .chat(itemPeer) = contentPeer, case let .user(user) = itemPeer.chatMainPeer, let botInfo = user.botInfo, botInfo.flags.contains(.hasWebApp) {
-                actionButtonTitleNodeLayoutAndApply = makeActionButtonTitleNodeLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: item.presentationData.strings.ChatList_InlineButtonOpenApp, font: Font.semibold(floor(item.presentationData.fontSize.itemListBaseFontSize * 15.0 / 17.0)), textColor: theme.unreadBadgeActiveTextColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: rawContentWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+                actionButtonTitleNodeLayoutAndApply = makeActionButtonTitleNodeLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: item.presentationData.strings.ChatList_InlineButtonOpenApp, font: Font.semibold(ChatListRowMetrics.textSize(item.presentationData.fontSize.itemListBaseFontSize)), textColor: theme.unreadBadgeActiveTextColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: rawContentWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
             }
             
             var badgeSize: CGFloat = 0.0
@@ -5121,7 +5206,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
                     
                     if let (actionButtonTitleNodeLayout, apply) = actionButtonTitleNodeLayoutAndApply {
-                        let actionButtonSideInset = floor(item.presentationData.fontSize.itemListBaseFontSize * 12.0 / 17.0)
+                        let actionButtonSideInset = ChatListRowMetrics.badgeSize(item.presentationData.fontSize.itemListBaseFontSize)
                         let actionButtonTopInset = floor(item.presentationData.fontSize.itemListBaseFontSize * 5.0 / 17.0)
                         let actionButtonBottomInset = floor(item.presentationData.fontSize.itemListBaseFontSize * 4.0 / 17.0)
                         
@@ -6560,4 +6645,13 @@ private class StarView: UIView {
         self.outline.frame = self.bounds
         self.foreground.frame = self.bounds
     }
+}
+#endif
+// Shared iPhone row measurements, independent of the account provider.
+enum ChatListRowMetrics {
+    static func avatarDiameter(_ size: CGFloat) -> CGFloat { min(60.0, floor(size * 60.0 / 17.0)) }
+    static func badgeDiameter(_ size: CGFloat) -> CGFloat { floor(size * 20.0 / 17.0) }
+    static func titleSize(_ size: CGFloat) -> CGFloat { floor(size * 16.0 / 17.0) }
+    static func textSize(_ size: CGFloat) -> CGFloat { floor(size * 15.0 / 17.0) }
+    static func badgeSize(_ size: CGFloat) -> CGFloat { floor(size * 12.0 / 17.0) }
 }

@@ -1,3 +1,91 @@
+#if INDEPENDENT_BACKEND
+import UIKit
+import SwiftUI
+import Combine
+
+// Route the iPhone's chat actions into the independent room node. There are no
+// imported Telegram peers, database handles or registered Telegram accounts.
+final class ChatControllerImpl: UIViewController {
+    private let context: ChatSession
+    private let room: Room
+    private let username: String
+    private let controls = IndependentChatControls()
+    private var updates: AnyCancellable?
+    private var rightNavigationButton: ChatNavigationButton?
+    private var secondaryRightNavigationButton: ChatNavigationButton?
+
+    init(context: ChatSession, room: Room, username: String) {
+        self.context = context
+        self.room = room
+        self.username = username
+        super.init(nibName: nil, bundle: nil)
+        title = room.title
+    }
+    required init?(coder: NSCoder) { return nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        let info = UIBarButtonItem(image: UIImage(systemName: "info.circle"), style: .plain,
+                                   target: self, action: #selector(rightNavigationButtonAction))
+        info.accessibilityLabel = "Conversation info"
+        let search = UIBarButtonItem(barButtonSystemItem: .search, target: self,
+                                     action: #selector(secondaryRightNavigationButtonAction))
+        rightNavigationButton = ChatNavigationButton(action: .openChatInfo(expandAvatar: true, section: nil), buttonItem: info)
+        secondaryRightNavigationButton = ChatNavigationButton(action: .search(hasTags: false), buttonItem: search)
+        var buttons = [info,search]
+        if !room.direct {
+            let bookmarks = UIBarButtonItem(image: UIImage(systemName: "bookmark"), style: .plain,
+                                            target: self, action: #selector(toggleBookmarks))
+            bookmarks.accessibilityLabel = "Bookmarks"
+            buttons.append(bookmarks)
+        }
+        navigationItem.rightBarButtonItems = buttons
+        loadDisplayNode()
+        updates = context.$rooms.receive(on: DispatchQueue.main).sink { [weak self] current in
+            guard let self = self, self.context.user != nil,
+                  self.navigationController?.topViewController === self else { return }
+            if !current.contains(where: { $0.id == self.room.id }) {
+                self.presentedViewController?.dismiss(animated: false)
+                self.navigationController?.popViewController(animated: true)
+            }
+        }
+    }
+
+    private func loadDisplayNode() {
+        let node = ChatControllerNode(initial: room, username: username, controls: controls)
+        let host = UIHostingController(rootView: node.environmentObject(context))
+        addChild(host)
+        host.view.frame = view.bounds
+        host.view.autoresizingMask = [.flexibleHeight, .flexibleWidth]
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        context.active = room.id
+    }
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if context.active == room.id { context.active = nil }
+    }
+
+    @objc private func toggleBookmarks() { controls.saved.toggle() }
+
+    @objc func rightNavigationButtonAction() {
+        if let button = self.rightNavigationButton { self.navigationButtonAction(button.action) }
+    }
+
+    private func navigationButtonAction(_ action: ChatNavigationButtonAction) {
+        switch action {
+        case .openChatInfo: controls.info = true
+        case .search: controls.searching.toggle()
+        default: break
+        }
+    }
+}
+#else
 import Foundation
 import UIKit
 import Postbox
@@ -8642,12 +8730,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         return ChatExpansionSource(titleView: titleView, avatarNode: self.avatarNode, avatarItem: self.chatInfoNavigationButton?.buttonItem, navigationBar: self.navigationBar, isDark: self.presentationData.theme.overallDarkAppearance, preferClearGlass: self.presentationInterfaceState.preferredGlassType == .clear)
     }
     
-    @objc func secondaryRightNavigationButtonAction() {
-        if let button = self.secondaryRightNavigationButton {
-            self.navigationButtonAction(button.action)
-        }
-    }
-    
     @objc func moreButtonPressed() {
         self.moreBarButton.play()
         self.moreBarButton.contextAction?(self.moreBarButton.containerNode, nil)
@@ -11575,4 +11657,13 @@ extension ChatControllerImpl {
             }
         })
     }
+}
+#endif
+extension ChatControllerImpl {
+    @objc func secondaryRightNavigationButtonAction() {
+        if let button = self.secondaryRightNavigationButton {
+            self.navigationButtonAction(button.action)
+        }
+    }
+
 }

@@ -1,3 +1,367 @@
+#if INDEPENDENT_BACKEND
+import SwiftUI
+import PhotosUI
+import ImageIO
+
+private enum Media {
+    // Thumbnail decoding bounds the pixel allocation. Rendering a fresh JPEG also
+    // drops the source file's EXIF coordinates, timestamps and original file name.
+    static func downsample(_ data: Data) throws -> UIImage {
+        guard !data.isEmpty, data.count <= 32 * 1024 * 1024,
+              let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+            throw ChatFailure("Choose a smaller photo.")
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1280
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            throw ChatFailure("Unable to open this photo.")
+        }
+        return UIImage(cgImage: cg)
+    }
+
+    static func attachment(_ data: Data) throws -> Data {
+        let bitmap = try downsample(data)
+        for quality: CGFloat in [0.84, 0.65, 0.45, 0.30] {
+            if let jpeg = bitmap.jpegData(compressionQuality: quality), jpeg.count <= 524288 { return jpeg }
+        }
+        throw ChatFailure("Choose a smaller photo.")
+    }
+}
+
+private struct GalleryItem: Identifiable {
+    let id: Int
+    let image: UIImage
+}
+
+final class IndependentChatControls: ObservableObject {
+    @Published var info = false
+    @Published var saved = false
+    @Published var searching = false
+}
+
+struct ChatControllerNode: View {
+    @EnvironmentObject var session: ChatSession
+    @Environment(\.colorScheme) private var appearance
+    let initial: Room
+    let username: String
+    @ObservedObject var controls: IndependentChatControls
+    private var room: Room { session.rooms.first { $0.id == initial.id } ?? initial }
+    @State private var posts: [Post] = []
+    @State private var more = false
+    @State private var loading = false
+    @State private var fetchingPhoto = false
+    @State private var query = ""
+    @State private var alert = ""
+    @State private var text = ""
+    @State private var picked: PhotosPickerItem?
+    @State private var photo: Data?
+    @State private var image: GalleryItem?
+    @State private var sending = false
+    @State private var approval = ""
+    private struct Draft: Equatable {
+        let roomID: Int
+        let revision: UUID
+        let text: String
+        let image: Data?
+    }
+    private struct Confirmation {
+        let roster: Roster
+        let draft: Draft
+    }
+    @State private var revisionID = UUID()
+    @State private var confirm: Confirmation?
+    private var currentDraft: Draft {
+        Draft(roomID: room.id, revision: revisionID, text: text, image: photo)
+    }
+    @State private var sequence = 0
+    @State private var scroll = 0
+    @State private var seen = 0
+    @State private var loadedLast = -1
+
+    private var filtered: Bool { controls.saved || !query.trimmed.isEmpty }
+    private var colors: [Color] {
+        appearance == .dark ? [Color(red: 0.08, green: 0.13, blue: 0.2), Color(red: 0.13, green: 0.2, blue: 0.24)]
+            : [Color(red: 0.84, green: 0.92, blue: 0.91), Color(red: 0.89, green: 0.94, blue: 0.82)]
+    }
+    var body: some View {
+        VStack(spacing: 0) {
+            if controls.searching {
+                HStack {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("Search messages", text: $query).autocorrectionDisabled()
+                    Button("Done") { query = ""; controls.searching = false }
+                }.padding(12).background(.regularMaterial)
+            }
+            if controls.saved {
+                Button("Bookmarks · Show all") { controls.saved = false }.padding(8)
+            }
+            messages
+            if room.canPost { composer }
+            else {
+                Label("Only the channel owner can publish", systemImage: "megaphone")
+                    .font(.footnote).frame(maxWidth: .infinity).padding(12).background(.regularMaterial)
+            }
+        }
+        .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+            .ignoresSafeArea(.container))
+        .onAppear { session.active = room.id }
+        .onDisappear { if session.active == room.id { session.active = nil }; approval = "" }
+        .task { await load() }
+        .task(id: query) {
+            guard controls.searching || !query.isEmpty else { return }
+            do { try await Task.sleep(nanoseconds: 300_000_000) } catch { return }
+            await load()
+        }
+        .onChange(of: controls.searching) { active in if !active { query = ""; Task { await load() } } }
+        .onChange(of: controls.saved) { _ in Task { await load() } }
+        .onChange(of: room.last) { last in
+            if !filtered && last != loadedLast { Task { await load(keepOlder: true) } }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            Task { await markRead() }
+        }
+        .onChange(of: picked) { choice in
+            if let choice = choice { importPhoto(choice) }
+        }
+        .sheet(isPresented: $controls.info, onDismiss: { Task { await markRead() } }) {
+            RoomInfo(initial: room, leave: {})
+        }
+        .sheet(isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
+            if let pending = confirm {
+                let roster = pending.roster
+                NavigationStack {
+                    List {
+                        Section {
+                            ForEach(roster.members) { KeyRow(member: $0) }
+                        } header: { Text("Everyone in this conversation") }
+                          footer: { Text("Verify the names and fingerprints before you send.") }
+                    }
+                    .navigationTitle("Confirm recipients").navigationBarTitleDisplayMode(.inline)
+                    .toolbar { Button("Cancel") { confirm = nil } }
+                    .safeAreaInset(edge: .bottom) {
+                        Button("Confirm and send") {
+                            confirm = nil
+                            guard currentDraft == pending.draft, !fetchingPhoto,
+                                  session.active == room.id else {
+                                alert = "Your draft changed. Review it and tap Send again."
+                                return
+                            }
+                            approval = roster.approval
+                            sendCurrentMessage()
+                        }.buttonStyle(.borderedProminent).padding()
+                    }
+                }
+            }
+        }
+        .fullScreenCover(item: $image) { item in
+            ZStack(alignment: .topTrailing) {
+                PhotoGallery(image: item.image).ignoresSafeArea()
+                Button { image = nil } label: { Image(systemName: "xmark.circle.fill").font(.title) }
+                    .foregroundColor(.white).padding().accessibilityLabel("Close photo")
+            }
+        }
+        .chatError($alert)
+    }
+
+    private var messages: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                LazyVStack(spacing: 3) {
+                    if more {
+                        Button("Load older messages") { Task { await load(older: true) } }
+                            .font(.subheadline.weight(.medium)).padding(10).background(.regularMaterial, in: Capsule())
+                            .disabled(loading)
+                    }
+                    if loading || fetchingPhoto { ProgressView().padding(6) }
+                    if !loading && posts.isEmpty {
+                        Text(filtered ? "No matching messages" : "Start the conversation")
+                            .font(.subheadline).padding(12).background(.thinMaterial, in: Capsule()).padding(.top, 40)
+                    }
+                    ForEach(posts.indices, id: \.self) { i in
+                        if i == 0 || !Calendar.current.isDate(posts[i-1].timestamp, inSameDayAs: posts[i].timestamp) {
+                            DaySeparatorView(label: posts[i].timestamp.formatted(date: .abbreviated, time: .omitted))
+                                .padding(.vertical, 6)
+                        }
+                        bubble(i).id("post-\(posts[i].id)")
+                    }
+                    Color.clear.frame(height: 1).id("latest")
+                }.padding(10)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: scroll) { _ in
+                DispatchQueue.main.async { reader.scrollTo("latest", anchor: .bottom) }
+            }
+        }
+    }
+
+    private func connected(_ a: Post, _ b: Post) -> Bool {
+        a.sender == b.sender && abs(a.date - b.date) < 300 &&
+            Calendar.current.isDate(a.timestamp, inSameDayAs: b.timestamp)
+    }
+
+    private func bubble(_ i: Int) -> some View {
+        let post = posts[i]
+        let above = i > 0 && connected(posts[i - 1], post)
+        let below = i + 1 < posts.count && connected(post, posts[i + 1])
+        let edge: MessageBubbleImageNeighbors = above ? (below ? .both : .bottom) : (below ? .top(side: false) : .none)
+        return ChatMessageBubbleItem(post: post, outgoing: post.sender == username, room: room,
+                             neighbors: edge, header: !above,
+                             bookmark: { toggle(post) }, viewPhoto: { showPhoto(post) })
+    }
+
+    private var composer: some View {
+        VStack(spacing: 4) {
+            if let photo = photo, let preview = UIImage(data: photo) {
+                HStack {
+                    Image(uiImage: preview).resizable().scaledToFill().frame(width: 56, height: 56)
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                    Text("Photo").font(.subheadline)
+                    Spacer()
+                    Button("Remove") { self.photo = nil; revisionID = UUID() }
+                }.padding(.horizontal, 12)
+            }
+            HStack(alignment: .bottom, spacing: 6) {
+                if !room.direct {
+                    PhotosPicker(selection: $picked, matching: .images) {
+                        Image(systemName: "paperclip").font(.title2).frame(width: 38, height: 44)
+                    }.accessibilityLabel("Attach photo")
+                }
+                ChatTextInputPanelNode(text: Binding(get: { text }, set: { value in
+                    if value != text { text = value; revisionID = UUID() }
+                }))
+                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+                if sending {
+                    ProgressView().frame(width: 44, height: 44)
+                } else {
+                    ChatSendActionButton(enabled: (!text.trimmed.isEmpty || photo != nil) && !fetchingPhoto, send: sendCurrentMessage)
+                        .frame(width: chatTextInputActionControlsWidth(isAgentLayout: false,
+                            agentTextRightReserve: 0, sendButtonShown: true, sendButtonWidth: 44), height: 44)
+                }
+            }.padding(.horizontal, 8)
+        }
+        .padding(.vertical, 6).background(.regularMaterial).disabled(sending || fetchingPhoto || confirm != nil)
+    }
+
+    private func load(older: Bool = false, keepOlder: Bool = false) async {
+        sequence += 1
+        let revision = sequence
+        let before = older ? posts.first?.id ?? 0 : 0
+        let search = query
+        let bookmarks = controls.saved
+        loading = true
+        defer { if sequence == revision { loading = false } }
+        do {
+            let value = try await session.call("history", ["id":room.id, "before":before,
+                                                            "query":search, "saved":bookmarks])
+            guard revision == sequence, search == query, controls.saved == bookmarks, !Task.isCancelled else { return }
+            let page = try session.decode(Page.self, value)
+            if older {
+                posts = page.posts + posts
+                more = page.more
+            } else {
+                if keepOlder, let first = page.posts.first, posts.contains(where: { $0.id == first.id }) {
+                    posts = posts.filter { $0.id < first.id } + page.posts
+                } else {
+                    posts = page.posts
+                    more = page.more
+                }
+                if !filtered { loadedLast = posts.last?.id ?? 0 }
+                scroll += 1
+                await markRead()
+            }
+        } catch {
+            if revision == sequence && !Task.isCancelled { alert = error.localizedDescription }
+        }
+    }
+
+    private func markRead() async {
+        guard session.active == room.id, !filtered, !controls.info, confirm == nil, image == nil,
+              UIApplication.shared.applicationState == .active,
+              let last = posts.last, last.id > seen else { return }
+        do {
+            _ = try await session.call("read", ["id":room.id, "through":last.id])
+            seen = max(seen, last.id)
+        } catch { alert = error.localizedDescription }
+    }
+
+    private func sendCurrentMessage() {
+        guard !sending, !fetchingPhoto, picked == nil, session.active == room.id else { return }
+        let draft = currentDraft
+        let originalFilter = (query, controls.saved, controls.searching)
+        sending = true
+        let fields: Fields = ["id":draft.roomID, "text":draft.text,
+                              "image":draft.image?.base64EncodedString() ?? "", "approval":approval]
+        Task {
+            defer { sending = false }
+            do {
+                let result = try await session.call("send", fields)
+                guard session.active == draft.roomID else { return }
+                if result["confirm"] as? Bool == true {
+                    guard draft == currentDraft, !fetchingPhoto, picked == nil else { return }
+                    confirm = Confirmation(roster: try session.decode(Roster.self, result), draft: draft)
+                    return
+                }
+                if draft == currentDraft {
+                    text = ""
+                    photo = nil
+                    revisionID = UUID()
+                }
+                if originalFilter == (query, controls.saved, controls.searching) {
+                    query = ""
+                    controls.saved = false
+                    controls.searching = false
+                    await load()
+                }
+                await session.refresh()
+            } catch { alert = error.localizedDescription }
+        }
+    }
+
+    private func importPhoto(_ choice: PhotosPickerItem) {
+        fetchingPhoto = true
+        Task {
+            defer { fetchingPhoto = false; picked = nil }
+            do {
+                guard let data = try await choice.loadTransferable(type: Data.self) else {
+                    throw ChatFailure("Unable to read that photo.")
+                }
+                let bytes = try await Task.detached { try Media.attachment(data) }.value
+                guard choice == picked else { return }
+                photo = bytes
+                revisionID = UUID()
+            } catch { alert = error.localizedDescription }
+        }
+    }
+
+    private func showPhoto(_ post: Post) {
+        guard !fetchingPhoto else { return }
+        fetchingPhoto = true
+        Task {
+            defer { fetchingPhoto = false }
+            do {
+                let result = try await session.call("photo", ["id": room.id, "post": post.id])
+                guard let encoded = result["image"] as? String, let data = Data(base64Encoded: encoded),
+                      data.count <= 524288 else { throw ChatFailure("Invalid photo.") }
+                image = GalleryItem(id: post.id, image: try Media.downsample(data))
+            } catch { alert = error.localizedDescription }
+        }
+    }
+
+    private func toggle(_ post: Post) {
+        Task {
+            do {
+                _ = try await session.call("bookmark", ["id":room.id, "post":post.id, "saved":!post.saved])
+                if controls.saved { await load() }
+                else if let index = posts.firstIndex(where: { $0.id == post.id }) { posts[index].saved = !post.saved }
+            } catch { alert = error.localizedDescription }
+        }
+    }
+}
+#else
 import Foundation
 import CoreList
 import UIKit
@@ -6517,3 +6881,4 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         }
     }
 }
+#endif

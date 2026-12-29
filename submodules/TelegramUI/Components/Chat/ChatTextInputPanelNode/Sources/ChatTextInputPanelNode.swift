@@ -1,3 +1,112 @@
+#if INDEPENDENT_BACKEND
+import UIKit
+import SwiftUI
+private struct ChatPresentationInterfaceState { let fontSize: PresentationFontSize }
+private struct LayoutMetrics {}
+
+// Native multiline UITextView with Telegram's text-size thresholds and geometry.
+struct ChatTextInputPanelNode: UIViewRepresentable {
+    @Binding var text: String
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+    final class Coordinator: NSObject, UITextViewDelegate {
+        let text: Binding<String>
+        init(text: Binding<String>) { self.text = text }
+        func textViewDidChange(_ textView: UITextView) { text.wrappedValue = textView.text }
+    }
+
+    func makeUIView(context: Context) -> Field {
+        let view = Field()
+        view.isScrollEnabled = false
+        view.backgroundColor = .clear
+        view.delegate = context.coordinator
+        view.accessibilityLabel = "Message"
+        view.accessibilityIdentifier = "message"
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        view.placeholder.text = "Message"
+        view.placeholder.textColor = .placeholderText
+        view.addSubview(view.placeholder)
+        return view
+    }
+
+    func updateUIView(_ uiView: Field, context: Context) {
+        if uiView.text != text && uiView.markedTextRange == nil { uiView.text = text }
+        uiView.isEditable = context.environment.isEnabled
+        uiView.placeholder.isHidden = !text.isEmpty
+        uiView.configure()
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: Field, context: Context) -> CGSize? {
+        guard let width = proposal.width, width.isFinite, width > 0 else { return nil }
+        let measured = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        let minimum = calclulateTextFieldMinHeight(ChatPresentationInterfaceState(fontSize: uiView.step), metrics: LayoutMetrics()) + 10
+        let maximum = max(minimum, maximumTextFieldHeight(190))
+        let height = max(minimum, min(maximum, ceil(measured.height)))
+        if uiView.isScrollEnabled != (measured.height > maximum) { uiView.isScrollEnabled = measured.height > maximum }
+        return CGSize(width: width, height: height)
+    }
+
+    final class Field: UITextView {
+        let placeholder = UILabel()
+        var step: PresentationFontSize {
+            switch traitCollection.preferredContentSizeCategory {
+            case .extraSmall: return .extraSmall
+            case .small: return .small
+            case .medium: return .medium
+            case .large: return .regular
+            case .extraLarge: return .large
+            case .extraExtraLarge: return .extraLarge
+            default: return .extraLargeX2
+            }
+        }
+        func configure() {
+            let size = chatTextInputBaseFontSize(for: step)
+            if font?.pointSize != size { font = .systemFont(ofSize: size) }
+            placeholder.font = font
+            let insets = calculateTextFieldRealInsets(presentationInterfaceState: ChatPresentationInterfaceState(fontSize: step), accessoryButtonsWidth: 0, actionControlsWidth: 0)
+            textContainerInset = UIEdgeInsets(top: insets.top + 5, left: 9, bottom: insets.bottom + 5, right: 9 + insets.right)
+        }
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            let x = textContainerInset.left + textContainer.lineFragmentPadding
+            let width = chatTextInputPlaceholderMaxWidth(textLeftInset: x, buttonsMinX: bounds.width - 12)
+            placeholder.frame = CGRect(x: x, y: textContainerInset.top, width: width, height: ceil(font?.lineHeight ?? 20))
+        }
+    }
+}
+
+struct ChatSendActionButton: UIViewRepresentable {
+    let enabled: Bool
+    let send: () -> Void
+
+    final class Coordinator: NSObject {
+        var send: () -> Void
+        init(_ send: @escaping () -> Void) { self.send = send }
+        @objc func tapped() { send() }
+    }
+    func makeCoordinator() -> Coordinator { Coordinator(send) }
+
+    func makeUIView(context: Context) -> HighlightTrackingButton {
+        let button = HighlightTrackingButton(frame: .zero)
+        let configuration = UIImage.SymbolConfiguration(pointSize: 34, weight: .semibold)
+        button.setImage(UIImage(systemName: "arrow.up.circle.fill", withConfiguration: configuration), for: .normal)
+        button.accessibilityLabel = "Send"
+        button.accessibilityIdentifier = "send"
+        button.addTarget(context.coordinator, action: #selector(Coordinator.tapped), for: .touchUpInside)
+        button.highligthedChanged = { [weak button] highlighted in
+            UIView.animate(withDuration: 0.12) {
+                button?.transform = highlighted ? CGAffineTransform(scaleX: 0.88, y: 0.88) : .identity
+            }
+        }
+        return button
+    }
+
+    func updateUIView(_ button: HighlightTrackingButton, context: Context) {
+        context.coordinator.send = send
+        button.isEnabled = enabled
+        button.tintColor = enabled ? .systemBlue : .tertiaryLabel
+    }
+}
+#else
 import Foundation
 import UniformTypeIdentifiers
 import UIKit
@@ -73,7 +182,7 @@ extension EmojiTextAttachmentView: @retroactive RichTextEmojiView {}
 
 private let counterFont = Font.with(size: 14.0, design: .regular, traits: [.monospacedNumbers])
 
-public let chatTextInputMinFontSize: CGFloat = 5.0
+
 
 private let minInputFontSize = chatTextInputMinFontSize
 
@@ -83,19 +192,6 @@ private let minInputFontSize = chatTextInputMinFontSize
 /// recognizer must then stay off: it conflicts with the Apple Intelligence gestures.
 func textInputTapRecognizerIsEnabled(isInputNodeLoaded: Bool, sendingTextDisabled: Bool) -> Bool {
     return !isInputNodeLoaded || sendingTextDisabled
-}
-
-private func calclulateTextFieldMinHeight(_ presentationInterfaceState: ChatPresentationInterfaceState, metrics: LayoutMetrics) -> CGFloat {
-    return chatTextInputFieldMinHeight(for: presentationInterfaceState.fontSize)
-}
-
-private func calculateTextFieldRealInsets(presentationInterfaceState: ChatPresentationInterfaceState, accessoryButtonsWidth: CGFloat, actionControlsWidth: CGFloat) -> UIEdgeInsets {
-    var insets = chatTextInputFieldVerticalInsets(for: presentationInterfaceState.fontSize)
-    insets.right += max(0.0, accessoryButtonsWidth - 14.0)
-    if actionControlsWidth != 0.0 {
-        insets.right += actionControlsWidth - 10.0
-    }
-    return insets
 }
 
 public enum ChatTextInputPanelPasteData {
@@ -1723,10 +1819,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             
             let unboundTextFieldHeight = max(textFieldMinHeight, ceil(measuredHeight))
             
-            let maxNumberOfLines = max(1, min(12, (Int(fieldMaxHeight - 11.0) - 33) / 22))
-            
-            let updatedMaxHeight = (CGFloat(maxNumberOfLines) * (22.0 + 2.0) + 10.0)
-            
+            let updatedMaxHeight = maximumTextFieldHeight(fieldMaxHeight)
             textFieldHeight = max(textFieldMinHeight, unboundTextFieldHeight)
             if let floor = self.dictationStorage?.textFieldHeightFloor {
                 // Dictation is typing a new text in: the field keeps its height until the text needs more.
@@ -7534,4 +7627,26 @@ extension ChatTextInputPanelNode: UIGestureRecognizerDelegate {
         }
         return textInputPanelTapDismissesInput(location: touch.location(in: self.view), controlFrames: self.emptyAreaTapControlFrames(), isRecordingMedia: self.presentationInterfaceState?.inputTextPanelState.mediaRecordingState != nil)
     }
+}
+#endif
+public let chatTextInputMinFontSize: CGFloat = 5.0
+private func calclulateTextFieldMinHeight(_ presentationInterfaceState: ChatPresentationInterfaceState, metrics: LayoutMetrics) -> CGFloat {
+    return chatTextInputFieldMinHeight(for: presentationInterfaceState.fontSize)
+}
+
+private func calculateTextFieldRealInsets(presentationInterfaceState: ChatPresentationInterfaceState, accessoryButtonsWidth: CGFloat, actionControlsWidth: CGFloat) -> UIEdgeInsets {
+    var insets = chatTextInputFieldVerticalInsets(for: presentationInterfaceState.fontSize)
+    insets.right += max(0.0, accessoryButtonsWidth - 14.0)
+    if actionControlsWidth != 0.0 {
+        insets.right += actionControlsWidth - 10.0
+    }
+    return insets
+}
+
+private func maximumTextFieldHeight(_ fieldMaxHeight: CGFloat) -> CGFloat {
+            let maxNumberOfLines = max(1, min(12, (Int(fieldMaxHeight - 11.0) - 33) / 22))
+
+            let updatedMaxHeight = (CGFloat(maxNumberOfLines) * (22.0 + 2.0) + 10.0)
+
+    return updatedMaxHeight
 }

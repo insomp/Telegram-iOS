@@ -1,3 +1,144 @@
+#if INDEPENDENT_BACKEND
+import UIKit
+import Combine
+import SwiftUI
+
+// Independent account source for the iPhone chat list. The controller uses
+// the same root compose/search actions, peer selection and row measurements.
+final class ChatListControllerImpl: UITableViewController, UISearchResultsUpdating {
+    private let context: ChatSession
+    private weak var root: TelegramRootController?
+    private let search = UISearchController(searchResultsController: nil)
+    private let filters = UISegmentedControl(items: ["All", "Direct", "Groups", "Channels"])
+    private var updates: AnyCancellable?
+    private var rows: [Room] = []
+    private let banner = UILabel()
+
+    init(context: ChatSession) {
+        self.context = context
+        super.init(style: .plain)
+        title = "Chats"
+        search.searchResultsUpdater = self
+        search.obscuresBackgroundDuringPresentation = false
+        search.searchBar.placeholder = "Search chats"
+    }
+    required init?(coder: NSCoder) { return nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tableView.register(ChatListItem.self, forCellReuseIdentifier: "ChatListItem")
+        tableView.keyboardDismissMode = .interactive
+        let refresh = UIRefreshControl()
+        refresh.addTarget(self, action: #selector(reload), for: .valueChanged)
+        refreshControl = refresh
+        filters.selectedSegmentIndex = 0
+        filters.addTarget(self, action: #selector(updateList), for: .valueChanged)
+        banner.font = .preferredFont(forTextStyle: .subheadline)
+        banner.textColor = .secondaryLabel
+        banner.textAlignment = .center
+        banner.numberOfLines = 0
+        let header = UIView(frame: CGRect(x: 0, y: 0, width: view.bounds.width, height: 54))
+        header.addSubview(filters)
+        header.addSubview(banner)
+        tableView.tableHeaderView = header
+        updates = context.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updateList() }
+        updateList()
+    }
+
+    func configureNavigation(_ item: UINavigationItem, root: TelegramRootController) {
+        self.root = root
+        item.title = "Chats"
+        item.searchController = search
+        item.hidesSearchBarWhenScrolling = true
+        item.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .compose, target: root,
+                                                  action: #selector(TelegramRootController.composeFromList))
+        item.rightBarButtonItem?.accessibilityLabel = "New conversation"
+        item.rightBarButtonItem?.isEnabled = context.paired
+    }
+
+    func activateSearch(filter: ChatListSearchFilter, query: String?) {
+        search.isActive = true
+        search.searchBar.text = query
+        search.searchBar.becomeFirstResponder()
+    }
+
+    func updateSearchResults(for searchController: UISearchController) { updateList() }
+    @objc private func reload() {
+        Task {
+            await context.refresh(force: true)
+            refreshControl?.endRefreshing()
+        }
+    }
+    @objc private func updateList() {
+        guard isViewLoaded else { return }
+        let kind = ["all","direct","group","channel"][max(0,filters.selectedSegmentIndex)]
+        let query = search.searchBar.text ?? ""
+        rows = context.rooms.filter { (kind == "all" || $0.kind == kind) &&
+            (query.isEmpty || $0.title.localizedCaseInsensitiveContains(query)) }
+        tabBarItem.badgeValue = nil
+        let unread = context.rooms.filter { !$0.muted }.reduce(0) { $0 + $1.unread }
+        if unread > 0 { tabBarItem.badgeValue = String(unread) }
+        tabBarController?.navigationItem.rightBarButtonItem?.isEnabled = context.paired
+        banner.text = !context.warning.isEmpty ? context.warning :
+            (!context.paired ? "Waiting for your contact to register." : rows.isEmpty ? "No matching chats" : "")
+        if let header = tableView.tableHeaderView {
+            let height: CGFloat = (banner.text ?? "").isEmpty ? 54 : 112
+            if height != header.frame.height {
+                header.frame.size.height = height
+                tableView.tableHeaderView = header
+            }
+        }
+        tableView.reloadData()
+    }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let width = max(1, tableView.bounds.width - 32)
+        filters.frame = CGRect(x:16,y:8,width:width,height:34)
+        banner.frame = CGRect(x:16,y:48,width:width,height:58)
+    }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { rows.count }
+    override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        max(76, min(24, UIFont.preferredFont(forTextStyle: .body).pointSize) * 4.5)
+    }
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "ChatListItem", for: indexPath)
+        (cell as? ChatListItem)?.update(rows[indexPath.row])
+        return cell
+    }
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        let room = rows[indexPath.row]
+        tableView.deselectRow(at: indexPath, animated: true)
+        search.isActive = false
+        root?.openChat(room)
+    }
+    func activateCompose() {
+        let sheet = UIAlertController(title: "New conversation", message: nil, preferredStyle: .actionSheet)
+        for mode in [Sheet.group, .channel, .join] {
+            sheet.addAction(UIAlertAction(title: mode.title, style: .default) { [weak self] _ in
+                self?.openComposer(mode)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        sheet.popoverPresentationController?.barButtonItem = tabBarController?.navigationItem.rightBarButtonItem
+        present(sheet, animated: true)
+    }
+    private func openComposer(_ mode: Sheet) {
+        let composer = NewRoom(mode: mode) { [weak self] id in
+            guard let self = self else { return }
+            self.dismiss(animated: true) {
+                if let room = self.context.rooms.first(where: { $0.id == id }) {
+                    self.root?.openChat(room)
+                }
+            }
+        }
+        present(UIHostingController(rootView: composer.environmentObject(context)), animated: true)
+    }
+}
+
+extension TelegramRootController {
+    @objc func composeFromList() { openRootCompose() }
+}
+#else
 import Foundation
 import UIKit
 import Postbox
@@ -8178,3 +8319,4 @@ public func chatListSideListTitleView(in view: UIView) -> ChatTitleComponent.Vie
     }
     return nil
 }
+#endif

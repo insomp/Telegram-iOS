@@ -1,6 +1,8 @@
 import Foundation
 import UIKit
+#if !INDEPENDENT_BACKEND
 import TelegramCore
+#endif
 
 private extension UIColor {
     convenience init(rgb: UInt32) {
@@ -49,6 +51,7 @@ public func avatarPlaceholderGradientIndex(color: UIColor) -> Int {
     }
 }
 
+#if !INDEPENDENT_BACKEND
 /// The index into `avatarPlaceholderGradientColors` for a name colour. A preset above 13 has no fixed place in the
 /// palette: `presetMainColor` gives its main colour from the account's reply colour options, and the gradient follows its
 /// hue. Without `presetMainColor` such a preset takes the gradient of its raw value.
@@ -117,3 +120,4 @@ public func avatarPlaceholderPresetMainColor(_ color: PeerNameColor, availableRe
         return UIColor(rgb: 0x368ad1)
     }
 }
+#endif

@@ -1,3 +1,26 @@
+#if INDEPENDENT_BACKEND
+import UIKit
+final class ChatListBadgeNode: UILabel {
+    private var diameter: CGFloat = 20
+    func update(_ unread: Int, muted: Bool, base: CGFloat) {
+        isHidden = unread <= 0
+        text = unread > 999 ? "999+" : String(unread)
+        textAlignment = .center
+        font = .monospacedDigitSystemFont(ofSize: ChatListRowMetrics.badgeSize(base), weight: .semibold)
+        textColor = .white
+        backgroundColor = muted ? .systemGray : .systemBlue
+        diameter = ChatListRowMetrics.badgeDiameter(base)
+        clipsToBounds = true
+        layer.cornerRadius = diameter / 2
+        invalidateIntrinsicContentSize()
+    }
+    override var intrinsicContentSize: CGSize {
+        let title = measureString(text ?? "") as NSString
+        let width = title.size(withAttributes: [.font:font as Any]).width
+        return CGSize(width: ceil(measuredBadgeWidth(diameter,width)), height: diameter)
+    }
+}
+#else
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -21,15 +44,6 @@ enum ChatListBadgeContent: Equatable {
             return true
         }
         return false
-    }
-}
-
-private func measureString(_ string: String) -> String {
-    let wideChar = "8"
-    if string.count < 2 {
-        return wideChar
-    } else {
-        return string[string.startIndex ..< string.index(string.endIndex, offsetBy: -1)] + wideChar
     }
 }
 
@@ -84,7 +98,7 @@ final class ChatListBadgeNode: ASDisplayNode {
                     
                     let (measureLayout, _) = measureTextLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: measureString(text.string), font: badgeFont, textColor: .black), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: boundingSize, alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                     
-                    badgeWidth = max(imageWidth, measureLayout.size.width + imageWidth / 2.0)
+                    badgeWidth = measuredBadgeWidth(imageWidth, measureLayout.size.width)
                 case .mention, .blank:
                     badgeWidth = imageWidth
                 case .none:
@@ -217,4 +231,17 @@ final class ChatListBadgeNode: ASDisplayNode {
             })
         }
     }
+}
+#endif
+private func measureString(_ string: String) -> String {
+    let wideChar = "8"
+    if string.count < 2 {
+        return wideChar
+    } else {
+        return string[string.startIndex ..< string.index(string.endIndex, offsetBy: -1)] + wideChar
+    }
+}
+
+private func measuredBadgeWidth(_ imageWidth: CGFloat, _ width: CGFloat) -> CGFloat {
+    return max(imageWidth, width + imageWidth / 2.0)
 }

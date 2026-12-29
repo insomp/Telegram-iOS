@@ -1,8 +1,18 @@
 import Foundation
 import UIKit
+#if INDEPENDENT_BACKEND
+public enum PresentationFontSize: Int {
+    case extraSmall, small, medium, regular, large, extraLarge, extraLargeX2
+    var baseDisplaySize: CGFloat {
+        let steps: [CGFloat] = [14,15,16,17,19,23,26]
+        return steps[rawValue]
+    }
+}
+#else
 import Display
 import TelegramUIPreferences
 import TelegramPresentationData
+#endif
 
 /// The legacy composer's typography and the geometry tuned against it, as pure functions of the chat's
 /// Text Size (Settings ▸ Appearance). One place, so the placeholder, the typed text, the typing attributes,

@@ -1,3 +1,82 @@
+#if INDEPENDENT_BACKEND
+import SwiftUI
+
+struct PhotoGallery: UIViewRepresentable {
+    let image: UIImage
+    func makeUIView(context: Context) -> ZoomablePhoto { ZoomablePhoto(image: image) }
+    func updateUIView(_ view: ZoomablePhoto, context: Context) {}
+}
+
+final class ZoomablePhoto: UIScrollView, UIScrollViewDelegate {
+    private let contentNode: UIImageView
+    private var lastSize = CGSize.zero
+
+    init(image: UIImage) {
+        contentNode = UIImageView(image: image)
+        super.init(frame: .zero)
+        backgroundColor = .black
+        contentInsetAdjustmentBehavior = .never
+        addSubview(contentNode)
+        delegate = self
+        showsHorizontalScrollIndicator = false
+        showsVerticalScrollIndicator = false
+        let tap = UITapGestureRecognizer(target: self, action: #selector(doubleTap(_:)))
+        tap.numberOfTapsRequired = 2
+        addGestureRecognizer(tap)
+    }
+    required init?(coder: NSCoder) { return nil }
+
+    @objc private func doubleTap(_ recognizer: UITapGestureRecognizer) {
+        if zoomScale <= minimumZoomScale {
+            let pointInView = recognizer.location(in: contentNode)
+            let newZoomScale = maximumZoomScale
+            let scrollViewSize = bounds.size
+            let w = scrollViewSize.width / newZoomScale
+            let h = scrollViewSize.height / newZoomScale
+            let x = pointInView.x - (w / 2.0)
+            let y = pointInView.y - (h / 2.0)
+
+            let rectToZoomTo = CGRect(x: x, y: y, width: w, height: h)
+            zoom(to: rectToZoomTo, animated: true)
+        } else {
+            setZoomScale(minimumZoomScale, animated: true)
+        }
+    }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let boundsSize = bounds.size
+        guard boundsSize != lastSize, boundsSize.width > 0, boundsSize.height > 0,
+              let contentSize = contentNode.image?.size else { return }
+        lastSize = boundsSize
+        let scales = galleryZoomScales(boundsSize: boundsSize, contentSize: contentSize)
+        minimumZoomScale = scales.min
+        maximumZoomScale = scales.max
+        zoomScale = minimumZoomScale
+        centerContent()
+    }
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { contentNode }
+    func scrollViewDidZoom(_ scrollView: UIScrollView) { centerContent() }
+
+    private func centerContent() {
+        let boundsSize = bounds.size
+        var contentFrame = contentNode.frame
+
+        if boundsSize.width > contentFrame.size.width {
+            contentFrame.origin.x = (boundsSize.width - contentFrame.size.width) / 2.0
+        } else {
+            contentFrame.origin.x = 0.0
+        }
+
+        if boundsSize.height >= contentFrame.size.height {
+            contentFrame.origin.y = (boundsSize.height - contentFrame.size.height) / 2.0
+        } else {
+            contentFrame.origin.y = 0.0
+        }
+
+        contentNode.frame = contentFrame
+    }
+}
+#else
 import Foundation
 import UIKit
 import Display
@@ -227,17 +306,9 @@ open class ZoomableContentGalleryItemNode: GalleryItemNode, ASScrollViewDelegate
                 contentView.setMaximumZoomScale(maxScale, normalizedSize: normalizedContentSize)
             }
         } else {
-            let scaleWidth = boundsSize.width / contentSize.width
-            let scaleHeight = boundsSize.height / contentSize.height
-            let minScale = min(scaleWidth, scaleHeight)
-            
-            maxScale = max(scaleWidth, scaleHeight)
-            maxScale = max(maxScale, minScale * 3.0)
-            
-            if (abs(maxScale - minScale) < 0.01) {
-                maxScale = minScale
-            }
-            
+            let scales = galleryZoomScales(boundsSize: boundsSize, contentSize: contentSize)
+            let minScale = scales.min
+            maxScale = scales.max
             if !self.scrollNode.view.minimumZoomScale.isEqual(to: minScale) {
                 self.scrollNode.view.minimumZoomScale = minScale
             }
@@ -288,4 +359,20 @@ open class ZoomableContentGalleryItemNode: GalleryItemNode, ASScrollViewDelegate
         }
         return nil
     }
+}
+#endif
+private func galleryZoomScales(boundsSize: CGSize, contentSize: CGSize) -> (min: CGFloat, max: CGFloat) {
+    var maxScale: CGFloat
+            let scaleWidth = boundsSize.width / contentSize.width
+            let scaleHeight = boundsSize.height / contentSize.height
+            let minScale = min(scaleWidth, scaleHeight)
+
+            maxScale = max(scaleWidth, scaleHeight)
+            maxScale = max(maxScale, minScale * 3.0)
+
+            if (abs(maxScale - minScale) < 0.01) {
+                maxScale = minScale
+            }
+
+    return (minScale,maxScale)
 }

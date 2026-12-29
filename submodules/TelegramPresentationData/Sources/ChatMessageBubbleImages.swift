@@ -1,7 +1,9 @@
 import Foundation
 import UIKit
+#if !INDEPENDENT_BACKEND
 import Display
 import TelegramCore
+#endif
 
 public enum MessageBubbleImageNeighbors {
     case none
@@ -12,6 +14,7 @@ public enum MessageBubbleImageNeighbors {
     case extracted
 }
 
+#if !INDEPENDENT_BACKEND
 public func messageSingleBubbleLikeImage(fillColor: UIColor, strokeColor: UIColor) -> UIImage {
     let diameter: CGFloat = 36.0
     return generateImage(CGSize(width: 36.0, height: diameter), contextGenerator: { size, context in
@@ -26,7 +29,9 @@ public func messageSingleBubbleLikeImage(fillColor: UIColor, strokeColor: UIColo
     })!.stretchableImage(withLeftCapWidth: Int(diameter / 2.0), topCapHeight: Int(diameter / 2.0))
 }
 
+#endif
 private let minRadiusForFullTailCorner: CGFloat = 14.0
+#if !INDEPENDENT_BACKEND
 
 func mediaBubbleCornerImage(incoming: Bool, radius: CGFloat, inset: CGFloat) -> UIImage {
     let imageSize = CGSize(width: radius + 7.0, height: 8.0)
@@ -84,6 +89,7 @@ public func messageBubbleImage(maxCornerRadius: CGFloat, minCornerRadius: CGFloa
     return messageBubbleImage(maxCornerRadius: maxCornerRadius, minCornerRadius: minCornerRadius, incoming: incoming, fillColor: fillColor, strokeColor: strokeColor, neighbors: neighbors, shadow: bubbleColors.bubble.withWallpaper.shadow, wallpaper: wallpaper, knockout: knockoutValue, mask: mask, extendedEdges: extendedEdges, onlyOutline: onlyOutline, onlyShadow: onlyShadow, alwaysFillColor: alwaysFillColor, tail: tail)
 }
 
+#endif
 public func messageBubbleArguments(maxCornerRadius: CGFloat, minCornerRadius: CGFloat, incoming: Bool, neighbors: MessageBubbleImageNeighbors) -> (topLeftRadius: CGFloat, topRightRadius: CGFloat, bottomLeftRadius: CGFloat, bottomRightRadius: CGFloat, drawTail: Bool) {
     var topLeftRadius: CGFloat
     var topRightRadius: CGFloat
@@ -143,6 +149,77 @@ public func messageBubbleArguments(maxCornerRadius: CGFloat, minCornerRadius: CG
     return (topLeftRadius, topRightRadius, bottomLeftRadius, bottomRightRadius, drawTail)
 }
 
+private func drawBubbleForm(_ context: CGContext, _ rawSize: CGSize, _ additionalInset: CGFloat,
+                            _ strokeInset: CGFloat, _ fixedMainDiameter: CGFloat,
+                            _ topLeftRadius: CGFloat, _ topRightRadius: CGFloat,
+                            _ bottomLeftRadius: CGFloat, _ bottomRightRadius: CGFloat,
+                            _ drawTail: Bool, _ maxCornerRadius: CGFloat, _ bottomEllipse: CGRect, _ topEllipse: CGRect) {
+        context.clear(CGRect(origin: CGPoint(), size: rawSize))
+        context.translateBy(x: additionalInset + strokeInset, y: additionalInset + strokeInset)
+
+        context.setFillColor(UIColor.black.cgColor)
+
+        context.move(to: CGPoint(x: 0.0, y: topLeftRadius))
+        context.addArc(tangent1End: CGPoint(x: 0.0, y: 0.0), tangent2End: CGPoint(x: topLeftRadius, y: 0.0), radius: topLeftRadius)
+        context.addLine(to: CGPoint(x: fixedMainDiameter - topRightRadius, y: 0.0))
+        context.addArc(tangent1End: CGPoint(x: fixedMainDiameter, y: 0.0), tangent2End: CGPoint(x: fixedMainDiameter, y: topRightRadius), radius: topRightRadius)
+        context.addLine(to: CGPoint(x: fixedMainDiameter, y: fixedMainDiameter - bottomRightRadius))
+        context.addArc(tangent1End: CGPoint(x: fixedMainDiameter, y: fixedMainDiameter), tangent2End: CGPoint(x: fixedMainDiameter - bottomRightRadius, y: fixedMainDiameter), radius: bottomRightRadius)
+        context.addLine(to: CGPoint(x: bottomLeftRadius, y: fixedMainDiameter))
+        context.addArc(tangent1End: CGPoint(x: 0.0, y: fixedMainDiameter), tangent2End: CGPoint(x: 0.0, y: fixedMainDiameter - bottomLeftRadius), radius: bottomLeftRadius)
+        context.addLine(to: CGPoint(x: 0.0, y: topLeftRadius))
+        context.fillPath()
+
+        if drawTail {
+            if maxCornerRadius >= minRadiusForFullTailCorner {
+                context.move(to: CGPoint(x: bottomEllipse.minX, y: bottomEllipse.midY))
+                context.addQuadCurve(to: CGPoint(x: bottomEllipse.midX, y: bottomEllipse.maxY), control: CGPoint(x: bottomEllipse.minX, y: bottomEllipse.maxY))
+                context.addQuadCurve(to: CGPoint(x: bottomEllipse.maxX, y: bottomEllipse.midY), control: CGPoint(x: bottomEllipse.maxX, y: bottomEllipse.maxY))
+                context.fillPath()
+            } else {
+                context.fill(CGRect(origin: CGPoint(x: bottomEllipse.minX - 2.0, y: bottomEllipse.midY), size: CGSize(width: bottomEllipse.width + 2.0, height: bottomEllipse.height / 2.0)))
+            }
+            context.fill(CGRect(origin: CGPoint(x: fixedMainDiameter / 2.0, y: floor(fixedMainDiameter / 2.0)), size: CGSize(width: fixedMainDiameter / 2.0, height: ceil(bottomEllipse.midY) - floor(fixedMainDiameter / 2.0))))
+            context.setFillColor(UIColor.clear.cgColor)
+            context.setBlendMode(.copy)
+            context.fillEllipse(in: topEllipse)
+        }
+}
+#if INDEPENDENT_BACKEND
+// Adapted for a tintable image without a wallpaper texture, shadow or stroke.
+func messageBubbleImage(incoming: Bool, neighbors: MessageBubbleImageNeighbors) -> UIImage {
+    let maxCornerRadius: CGFloat = 16.0
+    let (topLeftRadius, topRightRadius, bottomLeftRadius, bottomRightRadius, drawTail) =
+        messageBubbleArguments(maxCornerRadius: maxCornerRadius, minCornerRadius: 5.0,
+                               incoming: false, neighbors: neighbors)
+    let fixedMainDiameter: CGFloat = 33.0
+    let innerSize = CGSize(width: fixedMainDiameter + 6.0, height: fixedMainDiameter)
+    let strokeInset: CGFloat = 1.0
+    let sourceRawSize = CGSize(width: innerSize.width + strokeInset * 2.0, height: innerSize.height + strokeInset * 2.0)
+    let additionalInset: CGFloat = 1.0
+    let imageSize = CGSize(width: sourceRawSize.width + additionalInset * 2.0, height: sourceRawSize.height + additionalInset * 2.0)
+    let outgoingStretchPoint: (x: Int, y: Int) = (Int(additionalInset + strokeInset + round(fixedMainDiameter / 2.0)) - 1, Int(additionalInset + strokeInset + round(fixedMainDiameter / 2.0)))
+    let incomingStretchPoint: (x: Int, y: Int) = (Int(sourceRawSize.width) - outgoingStretchPoint.x + Int(additionalInset), outgoingStretchPoint.y)
+
+    let rawSize = imageSize
+
+    let bottomEllipse = CGRect(origin: CGPoint(x: 24.0, y: 16.0), size: CGSize(width: 27.0, height: 17.0))
+    let topEllipse = CGRect(origin: CGPoint(x: 33.0, y: 14.0), size: CGSize(width: 23.0, height: 21.0))
+
+    let image = UIGraphicsImageRenderer(size: imageSize).image { renderer in
+        let context = renderer.cgContext
+        if incoming {
+            context.translateBy(x: imageSize.width, y: 0.0)
+            context.scaleBy(x: -1.0, y: 1.0)
+        }
+        drawBubbleForm(context, rawSize, additionalInset, strokeInset, fixedMainDiameter,
+                       topLeftRadius, topRightRadius, bottomLeftRadius, bottomRightRadius,
+                       drawTail, maxCornerRadius, bottomEllipse, topEllipse)
+    }
+    let stretch = incoming ? incomingStretchPoint : outgoingStretchPoint
+    return image.stretchableImage(withLeftCapWidth: stretch.x, topCapHeight: stretch.y)
+}
+#else
 public func messageBubbleImage(maxCornerRadius: CGFloat, minCornerRadius: CGFloat, incoming: Bool, fillColor: UIColor, strokeColor: UIColor, neighbors: MessageBubbleImageNeighbors, shadow: PresentationThemeBubbleShadow?, wallpaper: TelegramWallpaper, knockout knockoutValue: Bool, mask: Bool = false, extendedEdges: Bool = false, onlyOutline: Bool = false, onlyShadow: Bool = false, alwaysFillColor: Bool = false, tail: Bool = true) -> UIImage {
     let topLeftRadius: CGFloat
     let topRightRadius: CGFloat
@@ -211,36 +288,9 @@ public func messageBubbleImage(maxCornerRadius: CGFloat, minCornerRadius: CGFloa
     
     let formContext = DrawingContext(size: imageSize)!
     formContext.withFlippedContext { context in
-        context.clear(CGRect(origin: CGPoint(), size: rawSize))
-        context.translateBy(x: additionalInset + strokeInset, y: additionalInset + strokeInset)
-        
-        context.setFillColor(UIColor.black.cgColor)
-        
-        context.move(to: CGPoint(x: 0.0, y: topLeftRadius))
-        context.addArc(tangent1End: CGPoint(x: 0.0, y: 0.0), tangent2End: CGPoint(x: topLeftRadius, y: 0.0), radius: topLeftRadius)
-        context.addLine(to: CGPoint(x: fixedMainDiameter - topRightRadius, y: 0.0))
-        context.addArc(tangent1End: CGPoint(x: fixedMainDiameter, y: 0.0), tangent2End: CGPoint(x: fixedMainDiameter, y: topRightRadius), radius: topRightRadius)
-        context.addLine(to: CGPoint(x: fixedMainDiameter, y: fixedMainDiameter - bottomRightRadius))
-        context.addArc(tangent1End: CGPoint(x: fixedMainDiameter, y: fixedMainDiameter), tangent2End: CGPoint(x: fixedMainDiameter - bottomRightRadius, y: fixedMainDiameter), radius: bottomRightRadius)
-        context.addLine(to: CGPoint(x: bottomLeftRadius, y: fixedMainDiameter))
-        context.addArc(tangent1End: CGPoint(x: 0.0, y: fixedMainDiameter), tangent2End: CGPoint(x: 0.0, y: fixedMainDiameter - bottomLeftRadius), radius: bottomLeftRadius)
-        context.addLine(to: CGPoint(x: 0.0, y: topLeftRadius))
-        context.fillPath()
-        
-        if drawTail {
-            if maxCornerRadius >= minRadiusForFullTailCorner {
-                context.move(to: CGPoint(x: bottomEllipse.minX, y: bottomEllipse.midY))
-                context.addQuadCurve(to: CGPoint(x: bottomEllipse.midX, y: bottomEllipse.maxY), control: CGPoint(x: bottomEllipse.minX, y: bottomEllipse.maxY))
-                context.addQuadCurve(to: CGPoint(x: bottomEllipse.maxX, y: bottomEllipse.midY), control: CGPoint(x: bottomEllipse.maxX, y: bottomEllipse.maxY))
-                context.fillPath()
-            } else {
-                context.fill(CGRect(origin: CGPoint(x: bottomEllipse.minX - 2.0, y: bottomEllipse.midY), size: CGSize(width: bottomEllipse.width + 2.0, height: bottomEllipse.height / 2.0)))
-            }
-            context.fill(CGRect(origin: CGPoint(x: fixedMainDiameter / 2.0, y: floor(fixedMainDiameter / 2.0)), size: CGSize(width: fixedMainDiameter / 2.0, height: ceil(bottomEllipse.midY) - floor(fixedMainDiameter / 2.0))))
-            context.setFillColor(UIColor.clear.cgColor)
-            context.setBlendMode(.copy)
-            context.fillEllipse(in: topEllipse)
-        }
+        drawBubbleForm(context, rawSize, additionalInset, strokeInset, fixedMainDiameter,
+                       topLeftRadius, topRightRadius, bottomLeftRadius, bottomRightRadius,
+                       drawTail, maxCornerRadius, bottomEllipse, topEllipse)
     }
     let formImage = formContext.generateImage()!
     
@@ -533,3 +583,4 @@ public func messageBubbleActionButtonImage(color: UIColor, strokeColor: UIColor,
         }
     })!.stretchableImage(withLeftCapWidth: Int(size.width / 2.0), topCapHeight: Int(size.height / 2.0))
 }
+#endif

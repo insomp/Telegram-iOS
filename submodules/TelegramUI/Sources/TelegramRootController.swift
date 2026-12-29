@@ -1,3 +1,88 @@
+#if INDEPENDENT_BACKEND
+import UIKit
+import SwiftUI
+import Combine
+
+public enum ChatListSearchFilter { case chats }
+typealias ChatListController = ChatListControllerImpl
+final class IndependentTabs: UITabBarController {
+    var controllers: [UIViewController] { viewControllers ?? [] }
+}
+
+// The stock root's account-bound tabs are reduced to the two services provided
+// by IndependentBackend. The open-chats, search and compose routes are shared.
+public final class TelegramRootController: UINavigationController, UITabBarControllerDelegate {
+    private let context: ChatSession
+    private var observation: AnyCancellable?
+    private var heartbeat: Timer?
+    private var rootTabController: IndependentTabs?
+    private var chatListController: ChatListControllerImpl?
+    private var accountSettingsController: UIViewController?
+
+    init(context: ChatSession) {
+        self.context = context
+        super.init(nibName: nil, bundle: nil)
+        observation = context.$user.receive(on: DispatchQueue.main).sink { [weak self] user in
+            guard let self = self else { return }
+            if self.presentedViewController != nil { self.dismiss(animated: false) }
+            self.heartbeat?.invalidate()
+            if let user = user {
+                self.addRootControllers(user)
+            } else {
+                self.rootTabController = nil
+                self.chatListController = nil
+                self.accountSettingsController = nil
+                self.setNavigationBarHidden(true, animated: false)
+                let login = UIHostingController(rootView: AccountView().environmentObject(self.context))
+                self.setViewControllers([login], animated: false)
+            }
+        }
+    }
+    required public init?(coder: NSCoder) { return nil }
+
+    private func addRootControllers(_ user: Member) {
+        let tabBarController = IndependentTabs()
+        let chatListController = ChatListControllerImpl(context: context)
+        chatListController.tabBarItem = UITabBarItem(title: "Chats", image: UIImage(systemName: "bubble.left.and.bubble.right"),
+                                                      selectedImage: UIImage(systemName: "bubble.left.and.bubble.right.fill"))
+        let settings = UIHostingController(rootView: Settings(user: user).environmentObject(context))
+        settings.tabBarItem = UITabBarItem(title: "Settings", image: UIImage(systemName: "gearshape"),
+                                         selectedImage: UIImage(systemName: "gearshape.fill"))
+        tabBarController.viewControllers = [chatListController, settings]
+        tabBarController.delegate = self
+        self.chatListController = chatListController
+        self.accountSettingsController = settings
+        self.rootTabController = tabBarController
+        self.setViewControllers([tabBarController], animated: false)
+        self.openChats()
+        self.tabBarController(tabBarController, didSelect: chatListController)
+        heartbeat = Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard UIApplication.shared.applicationState == .active else { return }
+                await self?.context.refresh()
+            }
+        }
+    }
+
+    public func tabBarController(_ tabBarController: UITabBarController, didSelect controller: UIViewController) {
+        let showChats = controller === chatListController
+        setNavigationBarHidden(!showChats, animated: false)
+        if showChats {
+            chatListController?.configureNavigation(tabBarController.navigationItem, root: self)
+        } else {
+            tabBarController.navigationItem.searchController?.isActive = false
+        }
+    }
+
+    func popToRoot(animated: Bool) { popToRootViewController(animated: animated) }
+
+    func openChat(_ room: Room) {
+        guard let user = context.user else { return }
+        let controller = ChatControllerImpl(context: context, room: room, username: user.username)
+        pushViewController(controller, animated: true)
+    }
+}
+#else
 import Foundation
 import UIKit
 import Display
@@ -304,28 +389,6 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
             selectedIndex = controllers.firstIndex(where: { $0 === self.chatListController })
         }
         rootTabController.setControllers(controllers, selectedIndex: selectedIndex)
-    }
-    
-    public func openChatsController(activateSearch: Bool, filter: ChatListSearchFilter = .chats, query: String? = nil) {
-        guard let rootTabController = self.rootTabController else {
-            return
-        }
-        
-        if activateSearch {
-            self.popToRoot(animated: false)
-        }
-        
-        if let index = rootTabController.controllers.firstIndex(where: { $0 is ChatListController}) {
-            rootTabController.selectedIndex = index
-        }
-        
-        if activateSearch {
-            self.chatListController?.activateSearch(filter: filter, query: query)
-        }
-    }
-    
-    public func openRootCompose() {
-        self.chatListController?.activateCompose()
     }
     
     public func openRootCamera() {
@@ -926,17 +989,6 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         }
     }
     
-    public func openChats() {
-        guard let rootTabController = self.rootTabController else {
-            return
-        }
-        
-        self.popToRoot(animated: false)
-    
-        if let index = rootTabController.controllers.firstIndex(where: { $0 is ChatListController }) {
-            rootTabController.selectedIndex = index
-        }
-    }
     
     public func openContacts() {
         guard let rootTabController = self.rootTabController else {
@@ -1015,3 +1067,39 @@ extension MediaEditorScreenImpl.Result: @retroactive MediaEditorScreenResult {
     }
 }
 #endif
+#endif
+extension TelegramRootController {
+    public func openChatsController(activateSearch: Bool, filter: ChatListSearchFilter = .chats, query: String? = nil) {
+        guard let rootTabController = self.rootTabController else {
+            return
+        }
+
+        if activateSearch {
+            self.popToRoot(animated: false)
+        }
+
+        if let index = rootTabController.controllers.firstIndex(where: { $0 is ChatListController}) {
+            rootTabController.selectedIndex = index
+        }
+
+        if activateSearch {
+            self.chatListController?.activateSearch(filter: filter, query: query)
+        }
+    }
+
+    public func openRootCompose() {
+        self.chatListController?.activateCompose()
+    }
+
+    public func openChats() {
+        guard let rootTabController = self.rootTabController else {
+            return
+        }
+
+        self.popToRoot(animated: false)
+
+        if let index = rootTabController.controllers.firstIndex(where: { $0 is ChatListController }) {
+            rootTabController.selectedIndex = index
+        }
+    }
+}

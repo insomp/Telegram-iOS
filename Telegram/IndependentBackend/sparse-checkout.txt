@@ -1,0 +1,23 @@
+/.gitignore
+/README.md
+/Telegram/IndependentBackend/
+/Telegram/Telegram-iOS/Telegram.xcodeproj/
+/Telegram/Telegram-iOS/main.m
+/Telegram/WatchApp/tgwatch Watch App/Messages/EmojiText.swift
+/submodules/AvatarPlaceholderColors/Sources/AvatarPlaceholderColors.swift
+/submodules/ChatListUI/Sources/ChatListController.swift
+/submodules/ChatListUI/Sources/Node/ChatListBadgeNode.swift
+/submodules/ChatListUI/Sources/Node/ChatListItem.swift
+/submodules/Display/Source/HighlightTrackingButton.swift
+/submodules/GalleryUI/Sources/ZoomableContentGalleryItemNode.swift
+/submodules/TelegramPresentationData/Sources/ChatMessageBubbleImages.swift
+/submodules/TelegramUI/Components/Chat/ChatNavigationButton/Sources/ChatNavigationButton.swift
+/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputActionControlsWidth.swift
+/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputFontMetrics.swift
+/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
+/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPlaceholderLayout.swift
+/submodules/TelegramUI/Sources/AppDelegate.swift
+/submodules/TelegramUI/Sources/ChatController.swift
+/submodules/TelegramUI/Sources/ChatControllerNode.swift
+/submodules/TelegramUI/Sources/SceneDelegate.swift
+/submodules/TelegramUI/Sources/TelegramRootController.swift
