@@ -1,3 +1,13 @@
+# Independent Chat for iPhone
+
+Use the [Independent Chat project and setup guide](Telegram/IndependentBackend/README.md) for this branch. Open **Telegram/Telegram-iOS/Telegram.xcodeproj** in Xcode and select the **Telegram** scheme. The independent target uses your own service for accounts and messaging. It needs a local deployment configuration for sign-in. You can try the offline simulator fixture without credentials.
+
+See [shared iPhone code and adaptations](Telegram/IndependentBackend/ORIGINS.md) and [protocol tests](Telegram/IndependentBackend/tests/README.md). This target supports direct text, groups, channels and photos in groups and channels. It checks for new messages while the app is active.
+
+The guide below builds the upstream client and can connect to Telegram services.
+
+---
+
 # Telegram iOS Source Code Compilation Guide
 
 We welcome all developers to use our API and source code to create applications on our platform.
