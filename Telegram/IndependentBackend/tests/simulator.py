@@ -61,14 +61,22 @@ def stage(tmp):
             #error("Debug simulator fixture only")
             #endif
             let scene = ProcessInfo.processInfo.environment["IOS_FIXTURE_PREVIEW"] ?? ""
-            if !scene.isEmpty {
-                Task { @MainActor in
-                    try await self.session.authenticate("login", [:])
-                    try await Task.sleep(nanoseconds: 400_000_000)
-                    if let id = Int(scene), let room = self.session.rooms.first(where: { $0.id == id }),
-                       let root = self.host?.window?.rootViewController as? TelegramRootController {
-                        root.openChat(room)
+            Task { @MainActor in
+                let marker = FileManager.default.temporaryDirectory.appendingPathComponent("fixture-ready")
+                do {
+                    if !scene.isEmpty {
+                        try await self.session.authenticate("login", [:])
+                        try await Task.sleep(nanoseconds: 400_000_000)
+                        if let id = Int(scene) {
+                            guard let room = self.session.rooms.first(where: { $0.id == id }),
+                                  let root = self.host?.window?.rootViewController as? TelegramRootController
+                            else { throw ChatFailure("Missing fixture route") }
+                            root.openChat(room)
+                        }
                     }
+                    try scene.write(to: marker, atomically: true, encoding: .utf8)
+                } catch {
+                    try? "failed".write(to: marker, atomically: true, encoding: .utf8)
                 }
             }
 '''
@@ -94,10 +102,20 @@ def smoke(tmp):
         app = derived / "Build/Products/Debug-iphonesimulator/Telegram.app"
         run(*sim, "bootstatus", device, "-b")
         run(*sim, "install", device, app)
+        data = subprocess.check_output(sim + ["get_app_container", device, IDENTIFIER, "data"], text=True)
+        marker = Path(data.strip()) / "tmp" / "fixture-ready"
         for label, room in SCENES.items():
             run(*sim, "launch", "--terminate-running-process", device, IDENTIFIER,
                 env=dict(os.environ, SIMCTL_CHILD_IOS_FIXTURE_PREVIEW=room))
-            time.sleep(5)
+            deadline = time.monotonic() + 30
+            while True:
+                state = marker.read_text() if marker.is_file() else None
+                if state == room:
+                    break
+                if state == "failed" or time.monotonic() >= deadline:
+                    raise RuntimeError(f"Fixture not ready: {label}")
+                time.sleep(0.2)
+            time.sleep(2)  # Let navigation and layout settle after staging this scene.
             run(*sim, "io", device, "screenshot", tmp / (label + ".png"))
         print("Inspect the six UI screenshots at", tmp)
     finally:
