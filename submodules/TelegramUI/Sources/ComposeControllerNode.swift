@@ -37,10 +37,14 @@ final class ComposeControllerNode: ASDisplayNode {
         
         self.presentationData = context.sharedContext.currentPresentationData.with { $0 }
         
+        var openCreateNewGroupImpl: (() -> Void)?
         var openCreateContactImpl: (() -> Void)?
         
-        // The server of this network has no groups and no channels.
+        // The server of this network has no channels.
         let options = [
+            ContactListAdditionalOption(title: self.presentationData.strings.Compose_NewGroup, icon: .generic(UIImage(bundleImageName: "Contact List/CreateGroupActionIcon")!), action: {
+                openCreateNewGroupImpl?()
+            }),
             ContactListAdditionalOption(title: self.presentationData.strings.NewContact_Title, icon: .generic(UIImage(bundleImageName: "Contact List/AddMemberIcon")!), action: {
                 openCreateContactImpl?()
             })
@@ -67,6 +71,9 @@ final class ComposeControllerNode: ASDisplayNode {
         
         self.addSubnode(self.contactListNode)
         
+        openCreateNewGroupImpl = { [weak self] in
+            self?.openCreateNewGroup?()
+        }
         openCreateContactImpl = { [weak self] in
             self?.contactListNode.listNode.clearHighlightAnimated(true)
             self?.openCreateContact?()
