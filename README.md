@@ -22,10 +22,12 @@ The app has to know your server's address and key; on the server, `sparkd key` p
 ```bash
 git clone --recursive -j8 -b spark-network https://github.com/insomp/telegram-ios.git
 cd telegram-ios
-sparkd key > network.json                              # on the server; copy the file here
 python3 tools/spark/configure_network.py network.json --bundle-id com.example.sparkchat
-tools/spark/build_simulator.sh                         # builds the app and starts it in the iPhone simulator
+tools/spark/build_simulator.sh
 ```
+
+`network.json` is what `sparkd key` prints on the server; copy it into the folder first. Without it, leave `network.json` out of
+the command: the app then builds, but reaches no server. The last line builds the app and starts it in the iPhone simulator.
 
 **On an iPhone.** Add your Apple Developer team, so that Xcode can sign the app, and open the project:
 

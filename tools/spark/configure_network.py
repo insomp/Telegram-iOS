@@ -6,6 +6,8 @@
 
 Writes the server's address and key into submodules/MtProtoKit/Sources/MTSparkNetwork.m, puts the name and the web
 address into the app's texts, and writes build-input/spark-configuration.json for Make.py.
+
+Without network.json it writes only the last of these. The app then builds, but reaches no server.
 """
 import argparse
 import ipaddress
@@ -56,14 +58,21 @@ def rewrite_texts(old, new):
             path.write_text(after, encoding="utf-8")
 
 
-def main():
-    args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    args.add_argument("network", help="what `sparkd key` printed")
-    args.add_argument("--bundle-id", required=True, help="your own identifier of the app, such as com.example.sparkchat")
-    args.add_argument("--team-id", default="", help="your Apple Developer team; needed for a device, not for the simulator")
-    args = args.parse_args()
+def read_network(file):
+    try:
+        c = json.loads(pathlib.Path(file).read_text())
+    except FileNotFoundError:
+        sys.exit(f"{file} is not here. Run `sparkd key` on the server and save what it prints as {file}.")
+    except ValueError:
+        sys.exit(f"{file} is not what `sparkd key` prints. It should begin with {{ and end with }}.")
+    missing = [k for k in ("app_name", "domain", "web_url", "ip", "port", "public_key") if k not in c]
+    if missing:
+        sys.exit(f"{file} lacks {', '.join(missing)}.")
+    return c
 
-    c = json.loads(pathlib.Path(args.network).read_text())
+
+def set_network(file):
+    c = read_network(file)
     ip = ipaddress.ip_address(c["ip"])
     port = int(c["port"])
     if not 0 < port < 65536:
@@ -78,10 +87,6 @@ def main():
         sys.exit("bad domain")
     if not re.fullmatch(r"\w[\w .\-]{0,29}", c["app_name"]):
         sys.exit("bad app_name: up to 30 letters, digits, spaces, dots and hyphens")
-    if not re.fullmatch(r"[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+", args.bundle_id) or args.bundle_id.startswith(("ph.telegra", "org.telegram")):
-        sys.exit("bad bundle id: take one of your own, such as com.example.sparkchat")
-    if not re.fullmatch(r"([A-Z0-9]{10})?", args.team_id):
-        sys.exit("bad team id: it has 10 capital letters and digits")
 
     source = NETWORK.read_text(encoding="utf-8")
     new = (c["app_name"], c["domain"], c["web_url"])
@@ -92,6 +97,25 @@ def main():
     source = put("serverPort", str(port), source)
     source = put("serverPublicKey", quoted("\n".join(lines)), source)
     NETWORK.write_text(source, encoding="utf-8")
+    print(f"The app will use {ip} port {port}, and call itself a client of {c['domain']}.")
+    return c["app_name"]
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    args.add_argument("network", nargs="?", help="what `sparkd key` printed")
+    args.add_argument("--bundle-id", required=True, help="your own identifier of the app, such as com.example.sparkchat")
+    args.add_argument("--team-id", default="", help="your Apple Developer team; needed for a device, not for the simulator")
+    args = args.parse_args()
+
+    if not re.fullmatch(r"[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+", args.bundle_id) or args.bundle_id.startswith(("ph.telegra", "org.telegram")):
+        sys.exit("bad bundle id: take one of your own, such as com.example.sparkchat")
+    if not re.fullmatch(r"([A-Z0-9]{10})?", args.team_id):
+        sys.exit("bad team id: it has 10 capital letters and digits")
+
+    app_name = "SparkChat"
+    if args.network:
+        app_name = set_network(args.network)
 
     CONFIGURATION.parent.mkdir(exist_ok=True)
     CONFIGURATION.write_text(json.dumps({
@@ -103,12 +127,13 @@ def main():
         "is_internal_build": "false",
         "is_appstore_build": "true",
         "appstore_id": "0",
-        "app_specific_url_scheme": re.sub(r"[^a-z0-9]", "", c["app_name"].lower()) or "sparkchat",
+        "app_specific_url_scheme": re.sub(r"[^a-z0-9]", "", app_name.lower()) or "sparkchat",
         "premium_iap_product_id": "",
         "enable_siri": False,
         "enable_icloud": False,
     }, indent=2) + "\n")
-    print(f"The app will use {ip} port {port}, and call itself a client of {c['domain']}.")
+    if not args.network:
+        print("Ready to build. The server's address and key are unchanged.")
 
 
 if __name__ == "__main__":
