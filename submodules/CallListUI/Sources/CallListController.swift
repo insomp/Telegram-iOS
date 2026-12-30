@@ -578,21 +578,12 @@ public final class CallListController: TelegramBaseController {
             return
         }
 
-        var dismissSelectionController: (() -> Void)?
-        
-        let options = [ContactListAdditionalOption(title: self.presentationData.strings.CallList_NewCallLink, icon: .generic(PresentationResourcesItemList.linkIcon(presentationData.theme)!), action: { [weak self] in
-            guard let self else {
-                return
-            }
-            dismissSelectionController?()
-            self.createGroupCall(peerIds: [], isVideo: false)
-        }, clearHighlightAutomatically: true)]
-
         let controller = self.context.sharedContext.makeContactMultiselectionController(ContactMultiselectionControllerParams(
             context: self.context,
             title: self.presentationData.strings.Calls_NewCall,
             mode: .groupCreation(isCall: true),
-            options: .single(options),
+            // The server has no group calls, so no link to one either.
+            options: .single([]),
             filters: [.excludeSelf],
             onlyWriteable: true,
             isGroupInvitation: false,
@@ -609,10 +600,6 @@ public final class CallListController: TelegramBaseController {
             navigationController.pushViewController(controller)
         }
         
-        dismissSelectionController = { [weak controller] in
-            controller?.dismiss()
-        }
-
         let _ = (controller.result
         |> take(1)
         |> deliverOnMainQueue).startStandalone(next: { [weak controller, weak self] result in

@@ -227,6 +227,9 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
     items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_SavedMessages, icon: PresentationResourcesSettings.savedMessages, action: {
         interaction.openSettings(.savedMessages)
     }))
+    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 2, text: presentationData.strings.CallSettings_RecentCalls, icon: PresentationResourcesSettings.recentCalls, action: {
+        interaction.openSettings(.recentCalls)
+    }))
     // Premium from the settings data's own account peer, which rebuilds these rows: `context.isPremium` follows it later,
     // so a purchase made here would leave Contacts' row out while the tab bar already swapped Contacts for News.
     var isAccountPremium = context.isPremium

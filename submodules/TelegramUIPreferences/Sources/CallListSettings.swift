@@ -14,8 +14,7 @@ public struct CallListSettings: Codable, Equatable {
             if let value = self._showTab {
                 return value
             } else {
-                // The server of this network has no calls.
-                return false
+                return true
             }
         } set {
             self._showTab = newValue

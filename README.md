@@ -66,8 +66,10 @@ Rebuild the app if the server identity key printed by `sparkd key` changes.
 - Names follow Firo's rule: 1 to 20 letters, digits, hyphens and dots. They are changed on the chain, not in the app.
 - The app does not read the phone's contacts. "Add contact" looks a person up by Spark Name.
 - Links to people are `https://<your domain>/<name>`. `t.me` links open in the browser, as they belong to another network.
-- Groups, channels, calls, secret chats and most privacy settings are gone from the main menus, because the server does not have
-  them. Some smaller menus still offer such things and get an error.
+- Groups, channels, secret chats and most privacy settings are gone from the main menus, because the server does not have them.
+  Some smaller menus still offer such things and get an error.
+- Voice and video calls work between two people, if the server has a relay (see its README). They always go through the relay,
+  so that nobody learns the other's IP address, and are encrypted from phone to phone.
 
 **Notifications.** With Apple Push Notification service (APNs) configured, Sidelane can alert you while the app is in the
 background. The alert says “You have a new message” without revealing the sender or message text.
