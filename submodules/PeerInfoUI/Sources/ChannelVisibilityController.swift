@@ -659,7 +659,7 @@ private enum ChannelVisibilityEntry: ItemListNodeEntry {
                 }, openCallAction: {
                 })
             case let .editablePublicLink(theme, _, placeholder, currentText):
-                return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: "\(SparkNetwork.domain)/", textColor: theme.list.itemPrimaryTextColor), text: currentText, placeholder: placeholder, type: .regular(capitalization: false, autocorrection: false), clearType: .always, tag: ChannelVisibilityEntryTag.publicLink, sectionId: self.section, textUpdated: { updatedText in
+                return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: SparkNetwork.channelLinkPrefix, textColor: theme.list.itemPrimaryTextColor), text: currentText, placeholder: placeholder, type: .regular(capitalization: false, autocorrection: false), clearType: .always, tag: ChannelVisibilityEntryTag.publicLink, sectionId: self.section, textUpdated: { updatedText in
                     arguments.updatePublicLinkText(currentText, updatedText)
                 }, updatedFocus: { focus in
                     if focus {
@@ -689,7 +689,7 @@ private enum ChannelVisibilityEntry: ItemListNodeEntry {
                         textColor = .constructive
                     case .invalid:
                         textColor = .destructive
-                    case .taken:
+                    case .taken, .sparkName:
                         textColor = .destructive
                     case .purchaseAvailable:
                         textColor = .generic
@@ -971,7 +971,7 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
             currentUsername = current
         } else {
             if let username = peer.editableUsername {
-                currentUsername = username
+                currentUsername = SparkNetwork.shortChannelName(username)
             } else {
                 currentUsername = ""
             }
@@ -1067,22 +1067,21 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
                                             text = presentationData.strings.Channel_Username_InvalidEndsWithUnderscore
                                         }
                                     case .tooShort:
-                                        if isGroup {
-                                            text = presentationData.strings.Group_Username_InvalidTooShort
-                                        } else {
-                                            text = presentationData.strings.Channel_Username_InvalidTooShort
-                                        }
+                                        text = presentationData.strings.SparkChannel_TooShort
                                     case .invalidCharacters:
-                                        text = presentationData.strings.Channel_Username_InvalidCharacters
+                                        text = presentationData.strings.SparkChannel_Invalid
                                 }
                             case let .availability(availability):
                                 switch availability {
                                     case .available:
                                         text = presentationData.strings.Channel_Username_UsernameIsAvailable(currentUsername).string
                                     case .invalid:
-                                        text = presentationData.strings.Channel_Username_InvalidCharacters
+                                        // Its letters are right, so it is something else.
+                                        text = presentationData.strings.SparkChannel_TryAgain
                                     case .taken:
                                         text = presentationData.strings.Channel_Username_InvalidTaken
+                                    case .sparkName:
+                                        text = presentationData.strings.SparkChannel_IsSparkName
                                     case .purchaseAvailable:
                                         var markdownString = presentationData.strings.Channel_Username_UsernamePurchaseAvailable
                                         let entities = generateTextEntities(markdownString, enabledTypes: [.mention])
@@ -1105,7 +1104,7 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
                             entries.append(.publicLinkInfo(presentationData.theme, presentationData.strings.Group_Username_CreatePublicLinkHelp))
                         }
                     } else {
-                        entries.append(.publicLinkInfo(presentationData.theme, presentationData.strings.Channel_Username_CreatePublicLinkHelp))
+                        entries.append(.publicLinkInfo(presentationData.theme, presentationData.strings.SparkChannel_Help))
                     }
                 
                     if !otherUsernames.isEmpty {
@@ -1180,15 +1179,17 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
                 approveMembersInfo += " " + presentationData.strings.Group_Setup_ApproveNewMembersManagedBy("[@\(guardBotUsername)](guardbot)").string
             }
             
-            if !isGroup && selectedType == .publicChannel {
+            if !SparkNetwork.hasExtras || (!isGroup && selectedType == .publicChannel) {
             } else {
                 entries.append(.approveMembers(presentationData.theme, approveMembersTitle, approveMembers))
                 entries.append(.approveMembersInfo(presentationData.theme, approveMembersInfo, guardBotId))
             }
             
-            entries.append(.forwardingHeader(presentationData.theme, isGroup ? presentationData.strings.Group_Setup_ForwardingGroupTitle.uppercased() : presentationData.strings.Group_Setup_ForwardingChannelTitle.uppercased()))
-            entries.append(.forwardingDisabled(presentationData.theme, presentationData.strings.Group_Setup_ForwardingDisabled, !forwardingEnabled))
-            entries.append(.forwardingInfo(presentationData.theme, forwardingEnabled ? (isGroup ? presentationData.strings.Group_Setup_ForwardingGroupInfo : presentationData.strings.Group_Setup_ForwardingChannelInfo) : (isGroup ? presentationData.strings.Group_Setup_ForwardingGroupInfoDisabled : presentationData.strings.Group_Setup_ForwardingChannelInfoDisabled)))
+            if SparkNetwork.hasExtras {
+                entries.append(.forwardingHeader(presentationData.theme, isGroup ? presentationData.strings.Group_Setup_ForwardingGroupTitle.uppercased() : presentationData.strings.Group_Setup_ForwardingChannelTitle.uppercased()))
+                entries.append(.forwardingDisabled(presentationData.theme, presentationData.strings.Group_Setup_ForwardingDisabled, !forwardingEnabled))
+                entries.append(.forwardingInfo(presentationData.theme, forwardingEnabled ? (isGroup ? presentationData.strings.Group_Setup_ForwardingGroupInfo : presentationData.strings.Group_Setup_ForwardingChannelInfo) : (isGroup ? presentationData.strings.Group_Setup_ForwardingGroupInfoDisabled : presentationData.strings.Group_Setup_ForwardingChannelInfoDisabled)))
+            }
         }
     } else if let peer = view.peers[view.peerId] as? TelegramGroup {
         if case .revokeNames = mode {
@@ -1290,9 +1291,12 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
                                     case .available:
                                         text = presentationData.strings.Channel_Username_UsernameIsAvailable(currentUsername).string
                                     case .invalid:
-                                        text = presentationData.strings.Channel_Username_InvalidCharacters
+                                        // Its letters are right, so it is something else.
+                                        text = presentationData.strings.SparkChannel_TryAgain
                                     case .taken:
                                         text = presentationData.strings.Channel_Username_InvalidTaken
+                                    case .sparkName:
+                                        text = presentationData.strings.SparkChannel_IsSparkName
                                     case .purchaseAvailable:
                                         var markdownString = presentationData.strings.Channel_Username_UsernamePurchaseAvailable
                                         let entities = generateTextEntities(markdownString, enabledTypes: [.mention])
@@ -1377,7 +1381,7 @@ private func updatedAddressName(mode: ChannelVisibilityControllerMode, state: Ch
                     currentUsername = current
                 } else {
                     if let username = peer.editableUsername {
-                        currentUsername = username
+                        currentUsername = SparkNetwork.shortChannelName(username)
                     } else {
                         currentUsername = ""
                     }
@@ -1385,7 +1389,7 @@ private func updatedAddressName(mode: ChannelVisibilityControllerMode, state: Ch
         }
         
         if !currentUsername.isEmpty {
-            if currentUsername != peer.editableUsername {
+            if currentUsername != peer.editableUsername.flatMap(SparkNetwork.shortChannelName) {
                 return currentUsername
             } else {
                 return nil

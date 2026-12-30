@@ -1142,7 +1142,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             } else {
                                 var canManageGroupCalls = false
                                 if let channel = self.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramChannel {
-                                    if channel.flags.contains(.isCreator) || channel.hasPermission(.manageCalls) {
+                                    if channel.hasPermission(.manageCalls) {
                                         canManageGroupCalls = true
                                     }
                                 } else if let group = self.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramGroup {

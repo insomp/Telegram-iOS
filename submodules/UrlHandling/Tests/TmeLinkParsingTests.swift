@@ -41,6 +41,19 @@ final class TmeLinkParsingTests: XCTestCase {
         XCTAssertNil(hTmeParseDuration("abc"))
     }
 
+    // Links to channels have a word in front of the name, which stays a part of it.
+    func testChannelLinks() {
+        guard case let .peer(.name(name), nil)? = parseInternalUrl(context: nil, query: "channel/news") else {
+            return XCTFail("not a channel")
+        }
+        XCTAssertEqual(name, "channel/news")
+        guard case let .peer(.name(postName), .channelMessage(messageId, _))? = parseInternalUrl(context: nil, query: "channel/news/12") else {
+            return XCTFail("not a post of a channel")
+        }
+        XCTAssertEqual(postName, "channel/news")
+        XCTAssertEqual(messageId, 12)
+    }
+
     func testPublicMessageLinkWithOverflowingTimestampHasNoTimecode() {
         guard case let .peer(.name(name), .channelMessage(messageId, timecode))? = parseInternalUrl(context: nil, query: "telegram/1?t=3000000000000000h") else {
             return XCTFail("expected a channel message link")

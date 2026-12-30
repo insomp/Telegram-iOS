@@ -2759,7 +2759,7 @@ public func peerInfoHeaderButtons(peer: EnginePeer?, cachedData: EngineCachedPee
             result.append(.search)
         } else {
             let hasVoiceChat = channel.flags.contains(.hasVoiceChat)
-            let canStartVoiceChat = !hasVoiceChat && (channel.flags.contains(.isCreator) || channel.hasPermission(.manageCalls))
+            let canStartVoiceChat = !hasVoiceChat && channel.hasPermission(.manageCalls)
             let canManage = channel.flags.contains(.isCreator) || channel.adminRights != nil
             
             let hasDiscussion: Bool
@@ -2773,7 +2773,12 @@ public func peerInfoHeaderButtons(peer: EnginePeer?, cachedData: EngineCachedPee
             let canLeave: Bool
             switch channel.participationStatus {
             case .member:
-                canLeave = true
+                // Whoever owns a channel can only delete it, as nobody else could post there.
+                if case .broadcast = channel.info, channel.flags.contains(.isCreator) {
+                    canLeave = false
+                } else {
+                    canLeave = true
+                }
             default:
                 canLeave = false
             }

@@ -28,6 +28,17 @@ public enum TelegramChannelPermission {
 
 public extension TelegramChannel {
     func hasPermission(_ permission: TelegramChannelPermission, ignoreDefault: Bool = false) -> Bool {
+        // The server of this network has no stories, no messages to channels, no welcome messages and no live streams.
+        switch permission {
+        case .postStories, .editStories, .deleteStories, .manageDirect, .manageWelcomeMessages:
+            return false
+        case .manageCalls:
+            if case .broadcast = self.info {
+                return false
+            }
+        default:
+            break
+        }
         if self.flags.contains(.isCreator) {
             if case .canBeAnonymous = permission {
                 if let adminRights = self.adminRights {

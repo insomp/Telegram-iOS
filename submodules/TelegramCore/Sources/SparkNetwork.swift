@@ -39,6 +39,49 @@ public enum SparkNetwork {
         }
     }
     
+    /// What Telegram's servers have and the one of this network does not: discussions, reactions, topics, colors, boosts,
+    /// messages to channels and more. The screens do not offer them.
+    public static var hasExtras: Bool {
+        return false
+    }
+    
+    // Channels have names of their own, which are not Spark Names. The server puts this in front of them, so that a
+    // channel is never taken for the person of the same name, and links to it become https://domain/channel/name.
+    private static let channelPrefix = "channel/"
+    
+    /// What comes before the name of a channel where it is typed.
+    public static var channelLinkPrefix: String {
+        return "\(domain)/\(channelPrefix)"
+    }
+    
+    /// Whether an address name is that of a channel.
+    public static func isChannelName(_ addressName: String) -> Bool {
+        return addressName.lowercased().hasPrefix(channelPrefix)
+    }
+    
+    /// The name of a channel as people type it.
+    public static func shortChannelName(_ addressName: String) -> String {
+        return isChannelName(addressName) ? String(addressName.dropFirst(channelPrefix.count)) : addressName
+    }
+    
+    /// The address name of the channel that has this name.
+    public static func fullChannelName(_ name: String) -> String {
+        return isChannelName(name) ? name : channelPrefix + name
+    }
+    
+    /// How an address name is shown: with an @ if it is a person's.
+    public static func shownName(_ addressName: String) -> String {
+        return isChannelName(addressName) ? addressName : "@" + addressName
+    }
+    
+    /// Puts the two parts of a link's path that name a channel together.
+    public static func joinChannelName(_ pathComponents: [String]) -> [String] {
+        guard pathComponents.count >= 2, pathComponents[0].lowercased() + "/" == channelPrefix else {
+            return pathComponents
+        }
+        return [channelPrefix + pathComponents[1]] + pathComponents.dropFirst(2)
+    }
+    
     /// The name in what somebody typed, without the @, or nil when it cannot be a Spark Name:
     /// 1 to 20 letters, digits, hyphens and dots.
     public static func parseName(_ text: String) -> String? {

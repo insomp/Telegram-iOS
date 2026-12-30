@@ -1790,7 +1790,7 @@ private class QrContentNode: ASDisplayNode, ContentNode {
         
         var codeText: String
         if let addressName = peer.addressName, !addressName.isEmpty {
-            codeText = "@\(peer.addressName ?? "")".uppercased()
+            codeText = SparkNetwork.shownName(addressName).uppercased()
         } else {
             codeText = peer.debugDisplayTitle.uppercased()
         }

@@ -17,6 +17,8 @@ public enum AddressNameAvailability: Equatable {
     case available
     case invalid
     case taken
+    /// The name of a channel is the Spark Name of somebody else.
+    case sparkName
     case purchaseAvailable
 }
 
@@ -49,6 +51,25 @@ func _internal_checkAddressNameFormat(_ value: String, canEmpty: Bool = false) -
     
     if length < 4 && (!canEmpty || length != 0) {
         return .tooShort
+    }
+    return nil
+}
+
+/// The names of channels are made of the letters of Spark Names, and as long as the server takes them.
+func _internal_checkChannelNameFormat(_ value: String) -> AddressNameFormatError? {
+    if value.unicodeScalars.count < 3 {
+        return .tooShort
+    }
+    guard value.unicodeScalars.count <= 32, value.unicodeScalars.allSatisfy(SparkNetwork.isNameCharacter) else {
+        return .invalidCharacters
+    }
+    guard value.contains(where: { $0.isLetter }) else {
+        return .invalidCharacters
+    }
+    for character in [value.first, value.last] {
+        if character == "-" || character == "." {
+            return .invalidCharacters
+        }
     }
     return nil
 }
@@ -91,6 +112,8 @@ func _internal_addressNameAvailability(account: Account, domain: AddressNameDoma
                         return .single(.purchaseAvailable)
                     } else if error.errorDescription == "USERNAME_OCCUPIED" {
                         return .single(.taken)
+                    } else if error.errorDescription == "SPARK_NAME_TAKEN" {
+                        return .single(.sparkName)
                     } else {
                         return .single(.invalid)
                     }
@@ -110,6 +133,8 @@ func _internal_addressNameAvailability(account: Account, domain: AddressNameDoma
                         return .single(.purchaseAvailable)
                     } else if error.errorDescription == "USERNAME_OCCUPIED" {
                         return .single(.taken)
+                    } else if error.errorDescription == "SPARK_NAME_TAKEN" {
+                        return .single(.sparkName)
                     } else {
                         return .single(.invalid)
                     }
@@ -182,7 +207,7 @@ func _internal_updateAddressName(account: Account, domain: AddressNameDomain, na
                             return account.postbox.transaction { transaction -> Void in
                                 if case .boolTrue = result {
                                     if let peer = transaction.getPeer(peerId) as? TelegramChannel {
-                                        var updatedPeer = peer.withUpdatedAddressName(name)
+                                        var updatedPeer = peer.withUpdatedAddressName(name.flatMap(SparkNetwork.fullChannelName))
                                         if name != nil, let defaultBannedRights = updatedPeer.defaultBannedRights {
                                             updatedPeer = updatedPeer.withUpdatedDefaultBannedRights(TelegramChatBannedRights(flags: defaultBannedRights.flags.union([.banPinMessages, .banChangeInfo]), untilDate: Int32.max))
                                         }

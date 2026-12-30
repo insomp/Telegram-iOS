@@ -942,7 +942,7 @@ public func importStickerPackShortNameAlertScreen(context: AccountContext, title
                     return .available
                 case .taken:
                     return .taken
-                case .invalid, .purchaseAvailable:
+                case .invalid, .sparkName, .purchaseAvailable:
                     return .info
                 }
             case .invalidFormat:
@@ -1108,7 +1108,7 @@ public func importStickerPackShortNameController(context: AccountContext, title:
                             case .taken:
                                 contentNode?.infoText = .taken
                                 contentNode?.actionNodes.last?.actionEnabled = false
-                            case .invalid, .purchaseAvailable:
+                            case .invalid, .sparkName, .purchaseAvailable:
                                 contentNode?.infoText = .info
                                 contentNode?.actionNodes.last?.actionEnabled = false
                         }

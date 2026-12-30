@@ -66,7 +66,7 @@ Rebuild the app if the server identity key printed by `sparkd key` changes.
 - Names follow Firo's rule: 1 to 20 letters, digits, hyphens and dots. They are changed on the chain, not in the app.
 - The app does not read the phone's contacts. "Add contact" looks a person up by Spark Name.
 - Links to people are `https://<your domain>/<name>`. `t.me` links open in the browser, as they belong to another network.
-- Groups hold up to 262,144 people. Channels, secret chats and most privacy settings are gone from the main menus, because the
+- Groups and channels hold up to 262,144 people. A public channel has the address `https://<your domain>/channel/<name>`. Secret chats and most privacy settings are gone from the main menus, because the
   server does not have them. Some smaller menus still offer such things and get an error.
 - Voice and video calls work between two people, if the server has a relay (see its README). They go through the relay, so that
   nobody learns the other's IP address, and are encrypted from phone to phone. If both people allow it under *Privacy > Calls*,

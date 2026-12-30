@@ -216,7 +216,7 @@ private enum UsernameSetupEntry: ItemListNodeEntry {
                         textColor = .constructive
                     case .purchaseAvailable:
                         textColor = .generic
-                    case .invalid, .taken:
+                    case .invalid, .taken, .sparkName:
                         textColor = .destructive
                     }
                 case .checking:
@@ -327,7 +327,7 @@ private func usernameSetupControllerEntries(presentationData: PresentationData, 
                             statusText = presentationData.strings.Username_UsernameIsAvailable(currentUsername).string
                         case .invalid:
                             statusText = presentationData.strings.Username_InvalidValue
-                        case .taken:
+                        case .taken, .sparkName:
                             statusText = presentationData.strings.Username_InvalidTaken
                         case .purchaseAvailable:
                             var markdownString = presentationData.strings.Username_UsernamePurchaseAvailable

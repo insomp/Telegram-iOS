@@ -917,20 +917,22 @@ extension PeerInfoScreenNode {
                             })))
                         }
                         
-                        let boostTitle: String
-                        switch channel.info {
-                        case .group:
-                            boostTitle = presentationData.strings.PeerInfo_Group_Boost
-                        case .broadcast:
-                            boostTitle = presentationData.strings.PeerInfo_Channel_Boost
-                        }
-                        items.append(.action(ContextMenuActionItem(text: boostTitle, badge: nil, icon: { theme in
-                            generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Boost"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] _, f in
-                            f(.dismissWithoutContent)
+                        if SparkNetwork.hasExtras {
+                            let boostTitle: String
+                            switch channel.info {
+                            case .group:
+                                boostTitle = presentationData.strings.PeerInfo_Group_Boost
+                            case .broadcast:
+                                boostTitle = presentationData.strings.PeerInfo_Channel_Boost
+                            }
+                            items.append(.action(ContextMenuActionItem(text: boostTitle, badge: nil, icon: { theme in
+                                generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Boost"), color: theme.contextMenu.primaryColor)
+                            }, action: { [weak self] _, f in
+                                f(.dismissWithoutContent)
                             
-                            self?.openBoost()
-                        })))
+                                self?.openBoost()
+                            })))
+                        }
                                                 
                         if channel.hasPermission(.editStories) {
                             items.append(.action(ContextMenuActionItem(text: presentationData.strings.PeerInfo_Channel_ArchivedStories, icon: { theme in

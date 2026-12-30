@@ -193,7 +193,13 @@ public extension TelegramEngine {
         }
 
         public func validateAddressNameInteractive(domain: AddressNameDomain, name: String) -> Signal<AddressNameValidationStatus, NoError> {
-            if let error = _internal_checkAddressNameFormat(name) {
+            let error: AddressNameFormatError?
+            if case .peer = domain {
+                error = _internal_checkChannelNameFormat(name)
+            } else {
+                error = _internal_checkAddressNameFormat(name)
+            }
+            if let error {
                 return .single(.invalidFormat(error))
             } else {
                 return .single(.checking)

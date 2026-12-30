@@ -578,7 +578,7 @@ private func channelAdminsControllerEntries(presentationData: PresentationData, 
             
             if !isGroup && peer.hasPermission(.sendSomething) {
                 entries.append(.signMessages(presentationData.theme, presentationData.strings.Channel_SignMessages, signMessagesEnabled, showAuthorProfilesEnabled))
-                if signMessagesEnabled {
+                if SparkNetwork.hasExtras && signMessagesEnabled {
                     entries.append(.showAuthorProfiles(presentationData.theme, presentationData.strings.Channel_ShowAuthors, showAuthorProfilesEnabled, signMessagesEnabled))
                     entries.append(.signMessagesInfo(presentationData.theme, presentationData.strings.Channel_ShowAuthorsFooter))
                 }

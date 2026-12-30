@@ -875,12 +875,8 @@ private func channelAdminControllerEntries(presentationData: PresentationData, s
                 rightsOrder = [
                     .direct(.canChangeInfo),
                     .sub(.messages, messageRelatedFlags),
-                    .sub(.stories, storiesRelatedFlags),
                     .direct(.canBanUsers),
                     .direct(.canInviteUsers),
-                    .direct(.canManageDirect),
-                    .direct(.canManageCalls),
-                    .direct(.canManageWelcomeMessages),
                     .direct(.canAddAdmins)
                 ]
             case .group:

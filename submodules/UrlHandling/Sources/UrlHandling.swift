@@ -192,6 +192,7 @@ func parseInternalUrl(context: AccountContext?, query: String) -> ParsedInternal
         if let lastComponent = pathComponents.last, lastComponent.isEmpty {
             pathComponents.removeLast()
         }
+        pathComponents = SparkNetwork.joinChannelName(pathComponents)
         if !pathComponents.isEmpty && !pathComponents[0].isEmpty {
             let peerName: String = pathComponents[0]
             

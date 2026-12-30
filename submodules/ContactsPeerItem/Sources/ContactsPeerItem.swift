@@ -1104,7 +1104,7 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                             }
                         }
                         if let addressName {
-                            let addressNameString = NSAttributedString(string: "@" + addressName, font: statusFont, textColor: item.presentationData.theme.list.itemAccentColor)
+                            let addressNameString = NSAttributedString(string: SparkNetwork.shownName(addressName), font: statusFont, textColor: item.presentationData.theme.list.itemAccentColor)
                             if !suffix.isEmpty {
                                 let suffixString = NSAttributedString(string: suffix, font: statusFont, textColor: item.presentationData.theme.list.itemSecondaryTextColor)
                                 let finalString = NSMutableAttributedString()
