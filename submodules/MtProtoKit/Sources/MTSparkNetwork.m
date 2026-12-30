@@ -5,7 +5,7 @@
 @implementation MTSparkNetwork
 
 + (NSString *)appName {
-    return @"SparkChat";
+    return @"Sidelane";
 }
 
 + (NSString *)domain {

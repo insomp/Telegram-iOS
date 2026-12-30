@@ -98,7 +98,6 @@ def set_network(file):
     source = put("serverPublicKey", quoted("\n".join(lines)), source)
     NETWORK.write_text(source, encoding="utf-8")
     print(f"The app will use {ip} port {port}, and call itself a client of {c['domain']}.")
-    return c["app_name"]
 
 
 def main():
@@ -113,9 +112,9 @@ def main():
     if not re.fullmatch(r"([A-Z0-9]{10})?", args.team_id):
         sys.exit("bad team id: it has 10 capital letters and digits")
 
-    app_name = "SparkChat"
     if args.network:
-        app_name = set_network(args.network)
+        set_network(args.network)
+    app_name = value("appName", NETWORK.read_text(encoding="utf-8"))
 
     CONFIGURATION.parent.mkdir(exist_ok=True)
     CONFIGURATION.write_text(json.dumps({

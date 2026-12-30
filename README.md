@@ -1,11 +1,11 @@
-# SparkChat for iOS
+# Sidelane for iOS
 
 A fork of [Telegram for iOS](https://github.com/TelegramMessenger/Telegram-iOS) (13.5) for a messaging network of your own,
 where people sign in with the [Firo Spark Name](https://firo.org) they own. There are no phone numbers and no passwords. It
 talks only to the server you build it for ([sparkd](https://github.com/insomp/sparkchat-server)), never to Telegram's. The
 Android app for the same server is [here](https://github.com/insomp/Telegram-Android).
 
-Not made or endorsed by Telegram or by the Firo project. "SparkChat" and its icon are placeholders: change them freely.
+Not made or endorsed by Telegram or by the Firo project. The icon is a placeholder: change it freely.
 
 ## Signing in
 
