@@ -7,7 +7,7 @@ import MediaEditorBottomControls
 import LegacyComponents
 import TelegramPresentationData
 
-private let chatMediaEditorBottomControlsSendColor = UIColor(rgb: 0x0088ff)
+private let chatMediaEditorBottomControlsSendColor = UIColor(rgb: 0xba2a45)
 
 final class ChatMediaEditorBottomControlsComponent: Component {
     typealias View = MediaEditorBottomControlsComponent.View

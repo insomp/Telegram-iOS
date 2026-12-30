@@ -784,14 +784,12 @@ public func bubblelessSendButtonGlassFrame(backgroundFrame: CGRect, hasSlowmodeT
     return hasSlowmodeTimer ? backgroundFrame.insetBy(dx: 4.0, dy: 4.0) : backgroundFrame
 }
 
-/// Bubble mode off: the send button's glass is the accent the user picked, or the system blue as iOS draws it (0088FF
-/// light, 0091FF dark) for the built-in blues (0088FF, 3E88F7, 2EA6FF) and for a black or white accent.
+/// Bubble mode off: the send button's glass is the accent, or the brand's burgundy for a black or white one.
 public func bubblelessSendButtonGlassColor(accentColor: UIColor, dark: Bool) -> UIColor {
     var saturation: CGFloat = 0.0
     accentColor.getHue(nil, saturation: &saturation, brightness: nil, alpha: nil)
-    let builtInBlues: [UInt32] = [0x0088ff, 0x3e88f7, 0x2ea6ff]
-    if saturation < 0.2 || builtInBlues.contains(accentColor.rgb) {
-        return UIColor.systemBlue.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+    if saturation < 0.2 {
+        return UIColor(rgb: dark ? 0xba2a45 : 0x9b1c2e)
     }
     return accentColor
 }

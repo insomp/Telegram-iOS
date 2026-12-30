@@ -1219,7 +1219,7 @@ private final class DrawingScreenComponent: CombinedComponent {
             DrawingColor(rgb: 0xffd60a),
             DrawingColor(rgb: 0x34c759),
             DrawingColor(rgb: 0x63e6e2),
-            DrawingColor(rgb: 0x0a84ff),
+            DrawingColor(rgb: 0xba2a45),
             DrawingColor(rgb: 0xbf5af2),
             DrawingColor(rgb: 0xffffff)
         ]
@@ -2121,7 +2121,7 @@ private final class DrawingScreenComponent: CombinedComponent {
                     ),
                     rightItem: rightItems.isEmpty ? nil : GlassControlPanelComponent.Item(
                         items: rightItems,
-                        background: usesIconTextEditingButtons && isEditingText ? .color(UIColor(rgb: 0x0088ff)) : .panel
+                        background: usesIconTextEditingButtons && isEditingText ? .color(UIColor(rgb: 0xba2a45)) : .panel
                     ),
                     centerAlignmentIfPossible: true,
                     isDark: true,
@@ -2238,7 +2238,7 @@ private final class DrawingScreenComponent: CombinedComponent {
                 let doneButton = doneButton.update(
                     component: GlassBarButtonComponent(
                         size: CGSize(width: 44.0, height: 44.0),
-                        backgroundColor: UIColor(rgb: 0x0088ff),
+                        backgroundColor: UIColor(rgb: 0xba2a45),
                         isDark: true,
                         state: .tintedGlass,
                         component: AnyComponentWithIdentity(

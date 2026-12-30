@@ -3,14 +3,14 @@ import UIKit
 import TelegramCore
 import TelegramUIPreferences
 
-private let defaultDarkTintedAccentColor = UIColor(rgb: 0x2ea6ff)
+private let defaultDarkTintedAccentColor = UIColor(rgb: 0xe0506a)
 public let defaultDarkTintedPresentationTheme = makeDefaultDarkTintedPresentationTheme(preview: false)
 
 private extension PresentationThemeBaseColor {
     var colorWallpaper: (BuiltinWallpaperData, Int32, [UInt32])? {
         switch self {
         case .blue:
-            return (.variant7, 40, [0x1e3557, 0x182036, 0x1c4352, 0x16263a])
+            return (.variant7, 40, [0x3d1018, 0x1a0c0d, 0x4a141f, 0x231718])
         case .cyan:
             return (.variant3, 40, [0x1e3557, 0x151a36, 0x1c4352, 0x2a4541])
         case .green:
@@ -727,7 +727,7 @@ public func makeDefaultDarkTintedPresentationTheme(extendingThemeReference: Pres
         verifiedIconFillColor: accentColor,
         verifiedIconForegroundColor: .white,
         secretIconColor: UIColor(rgb: 0x89df9e),
-        pinnedArchiveAvatarColor: PresentationThemeArchiveAvatarColors(backgroundColors: PresentationThemeGradientColors(topColor: UIColor(rgb: 0x72d5fd), bottomColor: UIColor(rgb: 0x2a9ef1)), foregroundColor: .white),
+        pinnedArchiveAvatarColor: PresentationThemeArchiveAvatarColors(backgroundColors: PresentationThemeGradientColors(topColor: UIColor(rgb: 0xba2a45), bottomColor: UIColor(rgb: 0x9b1c2e)), foregroundColor: .white),
         unpinnedArchiveAvatarColor: PresentationThemeArchiveAvatarColors(backgroundColors: PresentationThemeGradientColors(topColor: accentColor.withMultiplied(hue: 0.985, saturation: 0.268, brightness: 0.47), bottomColor: accentColor.withMultiplied(hue: 0.98, saturation: 0.268, brightness: 0.39)), foregroundColor: additionalBackgroundColor),
         onlineDotColor: UIColor(rgb: 0x4cc91f),
         storyUnseenColors: PresentationThemeGradientColors(topColor: UIColor(rgb: 0x34C76F), bottomColor: UIColor(rgb: 0x3DA1FD)),
@@ -945,7 +945,7 @@ public func makeDefaultDarkTintedPresentationTheme(extendingThemeReference: Pres
     )
 
     let chat = PresentationThemeChat(
-        defaultWallpaper: defaultBuiltinWallpaper(data: .default, colors: [0x1b2836, 0x121a22, 0x1b2836, 0x121a22]),
+        defaultWallpaper: defaultBuiltinWallpaper(data: .default, colors: [0x2b1216, 0x1a0c0d, 0x2b1216, 0x1a0c0d]),
         animateMessageColors: false,
         message: message,
         serviceMessage: serviceMessage,

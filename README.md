@@ -45,6 +45,7 @@ After a new server key the app has to be built again.
 |---|---|
 | Name | `app_name` in the server's configuration, then `configure_network.py` |
 | Icon and logo | `tools/spark/make_brand.py` |
+| Colors | `submodules/TelegramPresentationData/Sources/Default*PresentationTheme.swift`, and the accent in `submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift` |
 | Bundle id | `--bundle-id` of `configure_network.py` |
 
 ## What is different from Telegram

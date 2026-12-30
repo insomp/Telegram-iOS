@@ -425,7 +425,7 @@ final class CaptionsEditScreen: ViewController {
                 transition: .immediate,
                 component: AnyComponent(GlassBarButtonComponent(
                     size: CGSize(width: headerHeight, height: headerHeight),
-                    backgroundColor: UIColor(rgb: 0x0088ff),
+                    backgroundColor: UIColor(rgb: 0xba2a45),
                     isDark: true,
                     state: .tintedGlass,
                     component: AnyComponentWithIdentity(

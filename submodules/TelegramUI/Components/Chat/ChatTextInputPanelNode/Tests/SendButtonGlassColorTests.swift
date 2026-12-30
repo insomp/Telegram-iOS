@@ -3,17 +3,11 @@ import UIKit
 import Display
 import ChatTextInputActionButtonsNode
 
-// Without bubbles the send button is glass in the accent the user picked, or in the system blue as iOS draws it when
-// the accent is one of the built-in blues, or black or white.
+// Without bubbles the send button is glass in the accent, or in the brand's burgundy when the accent is black or white.
 final class SendButtonGlassColorTests: XCTestCase {
-    func testBuiltInBluesAndNeutralAccentsTakeTheSystemBlue() {
-        let lightBlue = UIColor.systemBlue.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
-        let darkBlue = UIColor.systemBlue.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
-        XCTAssertEqual(bubblelessSendButtonGlassColor(accentColor: UIColor(rgb: 0x0088ff), dark: false).argb, lightBlue.argb)
-        XCTAssertEqual(bubblelessSendButtonGlassColor(accentColor: UIColor(rgb: 0x3e88f7), dark: true).argb, darkBlue.argb)
-        XCTAssertEqual(bubblelessSendButtonGlassColor(accentColor: UIColor(rgb: 0x2ea6ff), dark: true).argb, darkBlue.argb)
-        XCTAssertEqual(bubblelessSendButtonGlassColor(accentColor: .white, dark: true).argb, darkBlue.argb)
-        XCTAssertEqual(bubblelessSendButtonGlassColor(accentColor: .black, dark: false).argb, lightBlue.argb)
+    func testNeutralAccentsTakeTheBrandColor() {
+        XCTAssertEqual(bubblelessSendButtonGlassColor(accentColor: .white, dark: true).rgb, 0xba2a45)
+        XCTAssertEqual(bubblelessSendButtonGlassColor(accentColor: .black, dark: false).rgb, 0x9b1c2e)
     }
 
     // In slow mode the countdown is a ring just inside the button's frame: the glass stands 4pt in, as master's disc

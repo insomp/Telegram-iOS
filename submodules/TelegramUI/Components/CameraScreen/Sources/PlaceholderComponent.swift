@@ -113,9 +113,9 @@ final class PlaceholderComponent: Component {
                 component: AnyComponent(
                     ButtonComponent(
                         background: ButtonComponent.Background(
-                            color: UIColor(rgb: 0x0088ff),
+                            color: UIColor(rgb: 0xba2a45),
                             foreground: .white,
-                            pressedColor: UIColor(rgb: 0x0088ff, alpha: 0.55)
+                            pressedColor: UIColor(rgb: 0xba2a45, alpha: 0.55)
                         ),
                         content: AnyComponentWithIdentity(
                             id: buttonTitle,

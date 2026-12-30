@@ -397,6 +397,7 @@ public struct AutomaticThemeSwitchSetting: Codable, Equatable {
 }
 
 public enum PresentationThemeBaseColor: Int32, CaseIterable {
+    /// The default. It keeps its name because the name is all over the app; here it is the brand's burgundy.
     case blue
     case cyan
     case green
@@ -416,7 +417,7 @@ public enum PresentationThemeBaseColor: Int32, CaseIterable {
         let value: UInt32
         switch self {
             case .blue:
-                value = 0x0088ff
+                value = 0x9b1c2e
             case .cyan:
                 value = 0x00c2ed
             case .green:
@@ -543,7 +544,7 @@ public struct PresentationThemeAccentColor: EnginePostboxCoding, Equatable {
             return UIColor(rgb: UInt32(bitPattern: value))
         } else {
             if baseTheme == .night && self.baseColor == .blue {
-                return UIColor(rgb: 0x3e88f7)
+                return UIColor(rgb: 0xe0506a)
             } else {
                 return self.baseColor.color
             }

@@ -3,7 +3,7 @@ import UIKit
 import Display
 
 /// The colors the dictation light is made of: shades of the accent just to either side of it on the hue wheel, so the
-/// light reads as one blue glow with the theme. A colorless accent (night themes use white) falls back to Telegram blue.
+/// light reads as one glow with the theme. A colorless accent (night themes use white) falls back to the brand's color.
 public func chatInputDictationPalette(accentColor: UIColor) -> [UIColor] {
     var hue: CGFloat = 0.0
     var saturation: CGFloat = 0.0
@@ -11,7 +11,7 @@ public func chatInputDictationPalette(accentColor: UIColor) -> [UIColor] {
     var alpha: CGFloat = 0.0
     var base = accentColor
     if !accentColor.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha) || saturation < 0.25 {
-        base = UIColor(rgb: 0x3e88f7)
+        base = UIColor(rgb: 0xe0506a)
         base.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
     }
     func shifted(_ delta: CGFloat, saturation saturationFactor: CGFloat = 1.0, brightness brightnessFactor: CGFloat = 1.0) -> UIColor {
@@ -21,12 +21,12 @@ public func chatInputDictationPalette(accentColor: UIColor) -> [UIColor] {
     }
     return [
         base,
-        // Deeper, towards indigo.
+        // Warmer.
         shifted(0.025),
-        // Pale ice.
+        // Paler.
         shifted(-0.012, saturation: 0.5, brightness: 1.1),
         base,
-        // Azure.
+        // Cooler.
         shifted(-0.035, saturation: 0.9, brightness: 1.1),
         base
     ]
@@ -41,7 +41,7 @@ public func chatInputDictationSheenColors(accentColor: UIColor, isDark: Bool, fo
     var brightness: CGFloat = 0.0
     var alpha: CGFloat = 0.0
     if !accentColor.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha) || saturation < 0.25 {
-        UIColor(rgb: 0x3e88f7).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        UIColor(rgb: 0xe0506a).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
     }
     func shifted(_ delta: CGFloat, saturation saturationFactor: CGFloat, brightness brightnessFactor: CGFloat) -> UIColor {
         var value = hue + delta

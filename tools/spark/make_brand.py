@@ -7,7 +7,6 @@ Needs rsvg-convert (brew install librsvg). Telegram's terms do not let other app
 """
 import gzip
 import json
-import math
 import pathlib
 import re
 import subprocess
@@ -15,39 +14,39 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP = ROOT / "Telegram/Telegram-iOS"
 IMAGES = ROOT / "submodules/TelegramUI/Images.xcassets"
-COLOR = "#8F2647"
-K = 0.5523  # a quarter circle as a cubic curve
+COLOR = "#9B1C2E"  # Firo's burgundy
+# The logo: white shapes on a burgundy square of 100 by 100, drawn with straight lines (L) and curves (Q).
+LOGO = ("M 19 55 L 36 24 Q 38 20 44 20 L 83 20 L 74 36 L 48 36 Q 46 36 45 38 L 35 55 Z "
+        "M 17 80 L 26 64 L 52 64 Q 54 64 55 62 L 65 45 L 81 45 L 64 76 Q 62 80 56 80 Z "
+        "M 49 43 L 59 43 L 51 57 L 41 57 Z")
+LOGO_WIDTH = 66  # of the white shapes
 
 
 def outlines(width, height, w):
-    """The mark, a speech bubble w wide with a spark cut out of it, in the middle of a picture. Each outline is a list
-    of (point, control before it, control after it)."""
-    h = w * 0.84
-    x, y, r = (width - w) / 2, (height - h) / 2 - w * 0.04, w * 0.30
-    c = r * K
-    bubble = [
-        ((x + r, y), (x + r - c, y), None),
-        ((x + w - r, y), None, (x + w - r + c, y)),
-        ((x + w, y + r), (x + w, y + r - c), None),
-        ((x + w, y + h - r), None, (x + w, y + h - r + c)),
-        ((x + w - r, y + h), (x + w - r + c, y + h), None),
-        ((x + w * 0.42, y + h), None, None),
-        ((x + w * 0.13, y + h * 1.17), None, None),
-        ((x + w * 0.16, y + h * 0.965), None, (x + w * 0.06, y + h * 0.91)),
-        ((x, y + h - r), (x, y + h - r + c * 0.6), None),
-        ((x, y + r), None, (x, y + r - c)),
-    ]
-    cx, cy, s, waist = width / 2, y + h / 2, w * 0.32, 0.2
-    spark = []
-    for k in range(4):
-        a = math.pi / 2 * k - math.pi / 2
-        p = (cx + s * math.cos(a), cy + s * math.sin(a))
-        around = []
-        for m in (a - math.pi / 4, a + math.pi / 4):
-            q = (cx + s * waist * math.cos(m), cy + s * waist * math.sin(m))
-            around.append(tuple(u + (v - u) * 2 / 3 for u, v in zip(p, q)))
-        spark.append((p, around[0], around[1]))
-    return [bubble, spark]
+    """The white shapes, w wide together, in the middle of a picture. Each is a list of (point, control before it,
+    control after it)."""
+    k = w / LOGO_WIDTH
+    shapes, tokens = [], LOGO.split()
+    while tokens:
+        c = tokens.pop(0)
+        if c == "Z":
+            # The last line leads back to the start by itself.
+            continue
+        points = []
+        for _ in range(2 if c == "Q" else 1):
+            x, y = float(tokens.pop(0)), float(tokens.pop(0))
+            points.append((width / 2 + (x - 50) * k, height / 2 + (y - 50) * k))
+        if c == "M":
+            shapes.append([])
+        if c == "Q":
+            start, (control, end) = shapes[-1][-1], points
+            # A curve with one control point as one with two.
+            near = lambda p: tuple(u + (v - u) * 2 / 3 for u, v in zip(p, control))
+            shapes[-1][-1] = (start[0], start[1], near(start[0]))
+            shapes[-1].append((end, near(end), None))
+        else:
+            shapes[-1].append((points[0], None, None))
+    return shapes
 
 
 def path(shapes):
@@ -55,18 +54,17 @@ def path(shapes):
     d = []
     for shape in shapes:
         d.append("M" + f(shape[0][0]))
-        for i, (_, _, after) in enumerate(shape):
+        for i, (start, _, after) in enumerate(shape):
             p, before, _ = shape[(i + 1) % len(shape)]
-            start = shape[i][0]
             d.append(f"C{f(after or start)} {f(before or p)} {f(p)}" if after or before else "L" + f(p))
         d.append("Z")
     return "".join(d)
 
 
-def svg(width, height, w, color, back=None):
-    rect = f'<rect width="{width}" height="{height}" fill="{back}"/>' if back else ""
+def svg(width, height, w, color, back=None, corner=0):
+    rect = f'<rect width="{width}" height="{height}" rx="{corner}" fill="{back}"/>' if back else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">{rect}'
-            f'<path fill="{color}" fill-rule="evenodd" d="{path(outlines(width, height, w))}"/></svg>\n')
+            f'<path fill="{color}" d="{path(outlines(width, height, w))}"/></svg>\n')
 
 
 def write(file, data):
@@ -112,9 +110,9 @@ def still_animation(like):
 
 
 def main():
-    write(APP / "Telegram.icon/Assets/Mark.svg", svg(1024, 1024, 540, "#FFFFFF"))
+    write(APP / "Telegram.icon/Assets/Mark.svg", svg(1024, 1024, 676, "#FFFFFF"))
     write(APP / "Telegram.icon/icon.json", json.dumps({
-        "fill": {"automatic-gradient": "srgb:%.5f,%.5f,%.5f,1.00000" % tuple(int(COLOR[i:i + 2], 16) / 255 for i in (1, 3, 5))},
+        "fill": {"solid": "srgb:%.5f,%.5f,%.5f,1.00000" % tuple(int(COLOR[i:i + 2], 16) / 255 for i in (1, 3, 5))},
         "groups": [{
             "layers": [{"glass": True, "image-name": "Mark.svg", "name": "Mark"}],
             "shadow": {"kind": "neutral", "opacity": 0.5},
@@ -123,8 +121,9 @@ def main():
         "supported-platforms": {"circles": ["watchOS"], "squares": "shared"},
     }, indent=2) + "\n")
 
-    image_set("Spark/AppIcon", svg(60, 60, 31, "#FFFFFF", COLOR))
-    image_set("Spark/Logo", svg(88, 88, 76, COLOR))
+    image_set("Spark/AppIcon", svg(60, 60, 39.6, "#FFFFFF", COLOR))
+    # With its own background, so that it suits light and dark.
+    image_set("Spark/Logo", svg(88, 88, 58, "#FFFFFF", COLOR, 17.6))
     for name, w, h, mark in (("Share/QrPlaneIcon", 72, 72, 38), ("Chat/Links/QrLogo", 72, 72, 38)):
         folder = IMAGES / f"{name}.imageset"
         write(folder / "ic_qrlogo.pdf", convert(svg(w, h, mark, "#FFFFFF"), "pdf1.5"))
