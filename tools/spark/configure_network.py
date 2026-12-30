@@ -130,6 +130,8 @@ def main():
         "premium_iap_product_id": "",
         "enable_siri": False,
         "enable_icloud": False,
+        # Notifications through Apple. Xcode makes it "production" when it signs for TestFlight or the App Store.
+        "aps_environment": "development" if args.team_id else "",
     }, indent=2) + "\n")
     if not args.network:
         print("Ready to build. The server's address and key are unchanged.")

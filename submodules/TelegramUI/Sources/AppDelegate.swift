@@ -2222,6 +2222,16 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         })
     }
 
+    private func removeWakeUpNotifications() {
+        let notificationCenter = UNUserNotificationCenter.current()
+        notificationCenter.getDeliveredNotifications(completionHandler: { notifications in
+            let ids = notifications.filter({ isWakeUpNotification($0.request.content.userInfo) }).map({ $0.request.identifier })
+            if !ids.isEmpty {
+                notificationCenter.removeDeliveredNotifications(withIdentifiers: ids)
+            }
+        })
+    }
+
     func handleDidBecomeActive() {
         self.isInForegroundValue = true
         self.isInForegroundPromise.set(true)
@@ -2230,6 +2240,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         self.chatReadHold.didBecomeActive()
 
         self.resetBadge()
+        self.removeWakeUpNotifications()
         
         self.maybeCheckForUpdates()
         
@@ -2316,7 +2327,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             return
         }
 
-        if userInfo["p"] == nil {
+        // Sidelane's server sends only this mark and the text "You have a new message". The time is for getting the message.
+        let isWakeUp = isWakeUpNotification(userInfo)
+        if userInfo["p"] == nil && !isWakeUp {
             completionHandler(.noData)
             return
         }
@@ -2327,7 +2340,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             sharedApplicationContext.wakeupManager.replaceCurrentExtensionWithExternalTime(completion: {
                 completionHandler(.newData)
             }, timeout: 29.0)
-            sharedApplicationContext.notificationManager.addNotification(userInfo)
+            if !isWakeUp {
+                sharedApplicationContext.notificationManager.addNotification(userInfo)
+            }
         })
     }
 
@@ -3449,7 +3464,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     
     @available(iOS 10.0, *)
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        if notification.request.content.userInfo[CallUnlockVideoNotificationState.userInfoKey] != nil {
+        // The server cannot know that the app is open. The message is on its way to the screen already.
+        if notification.request.content.userInfo[CallUnlockVideoNotificationState.userInfoKey] != nil || isWakeUpNotification(notification.request.content.userInfo) {
             completionHandler([])
             return
         }
@@ -3583,6 +3599,11 @@ private func notificationPayloadKey(data: Data) -> Data? {
         return nil
     }
     return data.subdata(in: 0 ..< 8)
+}
+
+/// A notification of Sidelane's server. It says that there is a new message, but not from whom.
+private func isWakeUpNotification(_ userInfo: [AnyHashable: Any]) -> Bool {
+    return userInfo["wake"] != nil
 }
 
 @available(iOS 10.0, *)

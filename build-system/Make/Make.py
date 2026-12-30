@@ -450,7 +450,7 @@ def resolve_codesigning(arguments, base_path, build_configuration, provisioning_
             bundle_id=build_configuration.bundle_id
         )
     elif arguments.xcodeManagedCodesigning is not None and arguments.xcodeManagedCodesigning == True:
-        profile_source = XcodeManagedCodesigningSource()
+        profile_source = XcodeManagedCodesigningSource(aps_environment=build_configuration.aps_environment)
     else:
         raise Exception('Neither gitCodesigningRepository nor codesigningInformationPath are set')
 

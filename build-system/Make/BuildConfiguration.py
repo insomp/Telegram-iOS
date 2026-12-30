@@ -20,7 +20,8 @@ class BuildConfiguration:
         app_specific_url_scheme,
         premium_iap_product_id,
         enable_siri,
-        enable_icloud
+        enable_icloud,
+        aps_environment=''
     ):
         self.bundle_id = bundle_id
         self.api_id = api_id
@@ -33,6 +34,8 @@ class BuildConfiguration:
         self.premium_iap_product_id = premium_iap_product_id
         self.enable_siri = enable_siri
         self.enable_icloud = enable_icloud
+        # Only for signing by Xcode. Otherwise the provisioning profile has it.
+        self.aps_environment = aps_environment
 
     def write_to_variables_file(self, bazel_path, use_xcode_managed_codesigning, aps_environment, path, has_widget_runtime_profile=False):
         string = ''
@@ -93,7 +96,8 @@ def build_configuration_from_json(path):
             app_specific_url_scheme=configuration_dict['app_specific_url_scheme'],
             premium_iap_product_id=configuration_dict['premium_iap_product_id'],
             enable_siri=configuration_dict['enable_siri'],
-            enable_icloud=configuration_dict['enable_icloud']
+            enable_icloud=configuration_dict['enable_icloud'],
+            aps_environment=configuration_dict.get('aps_environment', '')
         )
 
 
@@ -320,8 +324,8 @@ class DirectoryCodesigningSource(CodesigningSource):
 
 
 class XcodeManagedCodesigningSource(CodesigningSource):
-    def __init__(self):
-        pass
+    def __init__(self, aps_environment=""):
+        self.aps_environment = aps_environment
 
     def load_data(self, working_dir):
         pass
@@ -330,7 +334,7 @@ class XcodeManagedCodesigningSource(CodesigningSource):
         pass
 
     def resolve_aps_environment(self):
-        return ""
+        return self.aps_environment
 
     def use_xcode_managed_codesigning(self):
         return True

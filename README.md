@@ -37,6 +37,12 @@ python3 build-system/Make/Make.py --overrideXcodeVersion --cacheDir "$HOME/teleg
     generateProject --configurationPath build-input/spark-configuration.json --xcodeManagedCodesigning
 ```
 
+In Xcode, choose your iPhone at the top and press Run.
+
+**Notifications.** With `--team-id` the app asks for Apple's push service. Turn on *Push Notifications* for the bundle id in your Apple
+developer account, and give the server a key for it (`apple_key`, see the server's README). A notification says only "You have a new
+message": the names and texts stay between your server and the app.
+
 After a new server key the app has to be built again.
 
 ## Making it yours
