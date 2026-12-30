@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Builds the app for your own SparkChat server.
+"""Builds the app for your own Sidelane server.
 
     sparkd key > network.json          (on the server)
-    tools/spark/configure_network.py network.json --bundle-id com.example.sparkchat [--team-id ABCDE12345]
+    tools/spark/configure_network.py network.json --bundle-id com.example.sidelane [--team-id ABCDE12345]
 
 Writes the server's address and key into submodules/MtProtoKit/Sources/MTSparkNetwork.m, puts the name and the web
 address into the app's texts, and writes build-input/spark-configuration.json for Make.py.
@@ -103,12 +103,12 @@ def set_network(file):
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("network", nargs="?", help="what `sparkd key` printed")
-    args.add_argument("--bundle-id", required=True, help="your own identifier of the app, such as com.example.sparkchat")
+    args.add_argument("--bundle-id", required=True, help="your own identifier of the app, such as com.example.sidelane")
     args.add_argument("--team-id", default="", help="your Apple Developer team; needed for a device, not for the simulator")
     args = args.parse_args()
 
     if not re.fullmatch(r"[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+", args.bundle_id) or args.bundle_id.startswith(("ph.telegra", "org.telegram")):
-        sys.exit("bad bundle id: take one of your own, such as com.example.sparkchat")
+        sys.exit("bad bundle id: take one of your own, such as com.example.sidelane")
     if not re.fullmatch(r"([A-Z0-9]{10})?", args.team_id):
         sys.exit("bad team id: it has 10 capital letters and digits")
 
@@ -126,7 +126,7 @@ def main():
         "is_internal_build": "false",
         "is_appstore_build": "true",
         "appstore_id": "0",
-        "app_specific_url_scheme": re.sub(r"[^a-z0-9]", "", app_name.lower()) or "sparkchat",
+        "app_specific_url_scheme": re.sub(r"[^a-z0-9]", "", app_name.lower()) or "sidelane",
         "premium_iap_product_id": "",
         "enable_siri": False,
         "enable_icloud": False,

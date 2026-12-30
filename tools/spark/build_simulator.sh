@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the app and starts it in the iPhone simulator.
 #
-#     tools/spark/configure_network.py network.json --bundle-id com.example.sparkchat
+#     tools/spark/configure_network.py network.json --bundle-id com.example.sidelane
 #     tools/spark/build_simulator.sh
 #
 # The log is in build-input/spark-build.log.

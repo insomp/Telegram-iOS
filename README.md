@@ -22,7 +22,7 @@ The app has to know your server's address and key; on the server, `sparkd key` p
 ```bash
 git clone --recursive -j8 -b spark-network https://github.com/insomp/telegram-ios.git
 cd telegram-ios
-python3 tools/spark/configure_network.py network.json --bundle-id com.example.sparkchat
+python3 tools/spark/configure_network.py network.json --bundle-id com.example.sidelane
 tools/spark/build_simulator.sh
 ```
 
@@ -32,7 +32,7 @@ the command: the app then builds, but reaches no server. The last line builds th
 **On an iPhone.** Add your Apple Developer team, so that Xcode can sign the app, and open the project:
 
 ```bash
-python3 tools/spark/configure_network.py network.json --bundle-id com.example.sparkchat --team-id ABCDE12345
+python3 tools/spark/configure_network.py network.json --bundle-id com.example.sidelane --team-id ABCDE12345
 python3 build-system/Make/Make.py --overrideXcodeVersion --cacheDir "$HOME/telegram-bazel-cache" \
     generateProject --configurationPath build-input/spark-configuration.json --xcodeManagedCodesigning
 ```
