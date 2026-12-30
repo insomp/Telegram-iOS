@@ -233,45 +233,7 @@ final class ProfileGroupCallHandler: ProfileActionHandler {
                 f(.dismissWithoutContent)
                 self?.createAndJoin(peerId: peerId, joinAsPeerId: joinAsPeerId)
             })))
-            items.append(.action(ContextMenuActionItem(text: isBroadcast ? strings.ChannelInfo_ScheduleLiveStream : strings.ChannelInfo_ScheduleVoiceChat, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Schedule"), color: theme.contextMenu.primaryColor)
-            }, action: { [weak self] _, f in
-                f(.dismissWithoutContent)
-                guard let self, let controller = self.environment.controller, !self.environment.presentAccountFrozenInfoIfNeeded() else {
-                    return
-                }
-                context.scheduleGroupCall(peerId: peerId, parentController: controller)
-            })))
-            var canCreateStream = false
-            var credentialsPromise: Promise<GroupCallStreamCredentials>?
-            switch chatPeer {
-            case let .legacyGroup(group):
-                if case .creator = group.role {
-                    canCreateStream = true
-                }
-            case let .channel(channel):
-                if channel.hasPermission(.manageCalls) {
-                    canCreateStream = true
-                    let promise = Promise<GroupCallStreamCredentials>()
-                    promise.set(context.engine.calls.getGroupCallStreamCredentials(peerId: peerId, isLiveStream: false, revokePreviousCredentials: false) |> `catch` { _ -> Signal<GroupCallStreamCredentials, NoError> in
-                        return .never()
-                    })
-                    credentialsPromise = promise
-                }
-            default:
-                break
-            }
-            if canCreateStream {
-                items.append(.action(ContextMenuActionItem(text: strings.ChannelInfo_CreateExternalStream, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/VoiceChat"), color: theme.contextMenu.primaryColor)
-                }, action: { [weak self] _, f in
-                    f(.dismissWithoutContent)
-                    guard let self, !self.environment.presentAccountFrozenInfoIfNeeded() else {
-                        return
-                    }
-                    self.environment.push(CreateExternalMediaStreamScreen(context: context, peerId: peerId, credentialsPromise: credentialsPromise, mode: .create(liveStream: false)))
-                })))
-            }
+            // The server has no scheduled calls and no streams from other software.
             if let contextController {
                 contextController.setItems(.single(ProfileGroupCallHandler.menuItems(items)), minHeight: nil, animated: true)
             } else {

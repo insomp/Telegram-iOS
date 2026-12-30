@@ -250,7 +250,7 @@ extension PeerInfoScreenNode {
     }
 
     func openVoiceChatOptions(defaultJoinAsPeerId: EnginePeer.Id?, gesture: ContextGesture? = nil, contextController: ContextControllerProtocol? = nil) {
-        guard let chatPeer = self.data?.peer else {
+        guard self.data?.peer != nil else {
             return
         }
         let context = self.context
@@ -306,13 +306,10 @@ extension PeerInfoScreenNode {
             }
 
             let createVoiceChatTitle: String
-            let scheduleVoiceChatTitle: String
             if case let .channel(channel) = strongSelf.data?.peer, case .broadcast = channel.info {
                 createVoiceChatTitle = strongSelf.presentationData.strings.ChannelInfo_CreateLiveStream
-                scheduleVoiceChatTitle = strongSelf.presentationData.strings.ChannelInfo_ScheduleLiveStream
             } else {
                 createVoiceChatTitle = strongSelf.presentationData.strings.ChannelInfo_CreateVoiceChat
-                scheduleVoiceChatTitle = strongSelf.presentationData.strings.ChannelInfo_ScheduleVoiceChat
             }
             
             items.append(.action(ContextMenuActionItem(text: createVoiceChatTitle, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/VoiceChat"), color: theme.contextMenu.primaryColor) }, action: { _, f in
@@ -321,37 +318,7 @@ extension PeerInfoScreenNode {
                 self?.createAndJoinGroupCall(peerId: peerId, joinAsPeerId: defaultJoinAsPeerId)
             })))
             
-            items.append(.action(ContextMenuActionItem(text: scheduleVoiceChatTitle, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Schedule"), color: theme.contextMenu.primaryColor) }, action: { _, f in
-                f(.dismissWithoutContent)
-                
-                self?.scheduleGroupCall()
-            })))
-            
-            var credentialsPromise: Promise<GroupCallStreamCredentials>?
-            var canCreateStream = false
-            switch chatPeer {
-            case let .legacyGroup(group):
-                if case .creator = group.role {
-                    canCreateStream = true
-                }
-            case let .channel(channel):
-                if channel.hasPermission(.manageCalls) {
-                    canCreateStream = true
-                    credentialsPromise = Promise()
-                    credentialsPromise?.set(context.engine.calls.getGroupCallStreamCredentials(peerId: peerId, isLiveStream: false, revokePreviousCredentials: false) |> `catch` { _ -> Signal<GroupCallStreamCredentials, NoError> in return .never() })
-                }
-            default:
-                break
-            }
-            
-            if canCreateStream {
-                items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.ChannelInfo_CreateExternalStream, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/VoiceChat"), color: theme.contextMenu.primaryColor) }, action: { _, f in
-                    f(.dismissWithoutContent)
-                    
-                    self?.createExternalStream(credentialsPromise: credentialsPromise)
-                })))
-            }
-            
+            // The server has no scheduled calls and no streams from other software.
             if let contextController = contextController {
                 contextController.setItems(.single(ContextController.Items(content: .list(items))), minHeight: nil, animated: true)
             } else {
