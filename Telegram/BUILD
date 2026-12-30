@@ -1801,6 +1801,8 @@ plist_fragment(
     <string>When you send your location to your friends, Sidelane needs access to show them a map. You also need this to send locations from an Apple Watch.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>When you send your location to your friends, Sidelane needs access to show them a map.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>If you allow direct calls, two phones on the same Wi-Fi can connect without a relay.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>We need this so that you can record and share voice messages and videos with sound.</string>
     <key>NSMotionUsageDescription</key>

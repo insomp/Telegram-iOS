@@ -68,8 +68,9 @@ Rebuild the app if the server identity key printed by `sparkd key` changes.
 - Links to people are `https://<your domain>/<name>`. `t.me` links open in the browser, as they belong to another network.
 - Groups, channels, secret chats and most privacy settings are gone from the main menus, because the server does not have them.
   Some smaller menus still offer such things and get an error.
-- Voice and video calls work between two people, if the server has a relay (see its README). They always go through the relay,
-  so that nobody learns the other's IP address, and are encrypted from phone to phone.
+- Voice and video calls work between two people, if the server has a relay (see its README). They go through the relay, so that
+  nobody learns the other's IP address, and are encrypted from phone to phone. If both people allow it under *Privacy > Calls*,
+  the phones connect directly.
 
 **Notifications.** With Apple Push Notification service (APNs) configured, Sidelane can alert you while the app is in the
 background. The alert says “You have a new message” without revealing the sender or message text.
