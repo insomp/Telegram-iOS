@@ -86,7 +86,7 @@ final class ProfileSharingHandler: ProfileActionHandler {
         case .shareBot:
             // Today's `openShareBot`: the bot's t.me link.
             if case let .user(user) = self.environment.userPeer, let username = user.addressName {
-                self.presentLinkShare(url: "https://t.me/\(username)", collectibleItemInfo: nil)
+                self.presentLinkShare(url: "https://\(SparkNetwork.domain)/\(username)", collectibleItemInfo: nil)
             }
         default:
             return false
@@ -212,7 +212,7 @@ final class ProfileSharingHandler: ProfileActionHandler {
     private func openUsername(_ value: String, isMainUsername: Bool) {
         let environment = self.environment
         let context = environment.context
-        let url = value.hasPrefix("https://") ? value : "https://t.me/\(value)"
+        let url = value.hasPrefix("https://") ? value : "https://\(SparkNetwork.domain)/\(value)"
         let openShare: (TelegramCollectibleItemInfo?) -> Void = { [weak self] collectibleItemInfo in
             self?.presentLinkShare(url: url, collectibleItemInfo: collectibleItemInfo)
         }
@@ -283,7 +283,7 @@ final class ProfileSharingHandler: ProfileActionHandler {
         guard let username = environment.data?.peer?.addressName else {
             return
         }
-        UIPasteboard.general.string = "https://t.me/\(username)"
+        UIPasteboard.general.string = "https://\(SparkNetwork.domain)/\(username)"
         environment.toast(.linkCopied(title: nil, text: environment.presentationData.strings.Conversation_LinkCopied))
     }
 

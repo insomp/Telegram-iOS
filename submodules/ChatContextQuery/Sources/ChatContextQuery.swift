@@ -77,7 +77,7 @@ public func textInputStateContextQueryRangeAndType(inputText: NSAttributedString
                         }
                         break
                     } else {
-                        if !((c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9") || c == "_") {
+                        if !SparkNetwork.isNameCharacter(c) {
                             break
                         }
                     }

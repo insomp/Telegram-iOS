@@ -18,6 +18,7 @@ swift_library(
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/TelegramPresentationData:TelegramPresentationData",
         "//submodules/AccountContext:AccountContext",
+        "//submodules/PromptUI",
         "//submodules/TelegramUIPreferences:TelegramUIPreferences",
         "//submodules/MergeLists:MergeLists",
         "//submodules/SearchUI:SearchUI",

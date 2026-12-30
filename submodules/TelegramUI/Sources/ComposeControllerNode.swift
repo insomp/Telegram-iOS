@@ -37,19 +37,12 @@ final class ComposeControllerNode: ASDisplayNode {
         
         self.presentationData = context.sharedContext.currentPresentationData.with { $0 }
         
-        var openCreateNewGroupImpl: (() -> Void)?
         var openCreateContactImpl: (() -> Void)?
-        var openCreateNewChannelImpl: (() -> Void)?
         
+        // The server of this network has no groups and no channels.
         let options = [
-            ContactListAdditionalOption(title: self.presentationData.strings.Compose_NewGroup, icon: .generic(UIImage(bundleImageName: "Contact List/CreateGroupActionIcon")!), action: {
-                openCreateNewGroupImpl?()
-            }),
             ContactListAdditionalOption(title: self.presentationData.strings.NewContact_Title, icon: .generic(UIImage(bundleImageName: "Contact List/AddMemberIcon")!), action: {
                 openCreateContactImpl?()
-            }),
-            ContactListAdditionalOption(title: self.presentationData.strings.Compose_NewChannel, icon: .generic(UIImage(bundleImageName: "Contact List/CreateChannelActionIcon")!), action: {
-                openCreateNewChannelImpl?()
             })
         ]
         // The contacts follow the sort order the Sort button sets, as the Contacts screen's do.
@@ -74,15 +67,9 @@ final class ComposeControllerNode: ASDisplayNode {
         
         self.addSubnode(self.contactListNode)
         
-        openCreateNewGroupImpl = { [weak self] in
-            self?.openCreateNewGroup?()
-        }
         openCreateContactImpl = { [weak self] in
             self?.contactListNode.listNode.clearHighlightAnimated(true)
             self?.openCreateContact?()
-        }
-        openCreateNewChannelImpl = { [weak self] in
-            self?.openCreateNewChannel?()
         }
         
         self.presentationDataDisposable = (context.sharedContext.presentationData

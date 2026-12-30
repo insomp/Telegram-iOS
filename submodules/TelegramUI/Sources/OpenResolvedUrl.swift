@@ -914,23 +914,7 @@ func openResolvedUrlImpl(
                     completed: {}
                 )
             } else if case .invite = section {
-                let _ = (DeviceAccess.authorizationStatus(subject: .contacts)
-                |> take(1)
-                |> deliverOnMainQueue).start(next: { value in
-                    switch value {
-                    case .allowed:
-                        let controller = InviteContactsController(context: context)
-                        navigationController?.pushViewController(controller)
-                    default:
-                        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                        present(AlertScreen(title: presentationData.strings.AccessDenied_Title, text: presentationData.strings.Contacts_AccessDeniedError, actions: [
-                            AlertScreen.Action(title: presentationData.strings.Common_NotNow),
-                            AlertScreen.Action(title: presentationData.strings.AccessDenied_Settings, type: .default, action: {
-                                context.sharedContext.applicationBindings.openSettings()
-                            })
-                        ], updatedPresentationData: updatedPresentationData ?? (initial: presentationData, signal: context.sharedContext.presentationData)), nil)
-                    }
-                })
+                present(context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(SparkNetwork.webUrl))), nil)
             } else {
                 if let rootController = context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface {
                     rootController.popToRoot(animated: true)

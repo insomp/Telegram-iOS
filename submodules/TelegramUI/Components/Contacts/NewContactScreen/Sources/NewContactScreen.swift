@@ -95,7 +95,7 @@ final class NewContactScreenComponent: Component {
         
         private var updateFocusTag: Any?
         
-        private var syncContactToPhone = true
+        private let syncContactToPhone = false
         private var addToPrivacyExceptions = false
         
         private var cachedChevronImage: (UIImage, PresentationTheme)?
@@ -459,18 +459,14 @@ final class NewContactScreenComponent: Component {
                             theme: theme,
                             style: .glass,
                             title: AnyComponent(VStack([
-                                AnyComponentWithIdentity(id: "title", component: AnyComponent(MultilineTextComponent(text: .plain(NSAttributedString(string: "mobile", font: Font.regular(14.0), textColor: theme.list.itemPrimaryTextColor))))),
-                                AnyComponentWithIdentity(id: "value", component: AnyComponent(MultilineTextComponent(text: .plain(NSAttributedString(string: strings.ContactInfo_PhoneNumberHidden, font: Font.regular(17.0), textColor: theme.list.itemAccentColor)))))
+                                AnyComponentWithIdentity(id: "title", component: AnyComponent(MultilineTextComponent(text: .plain(NSAttributedString(string: strings.SparkLogin_Name, font: Font.regular(14.0), textColor: theme.list.itemPrimaryTextColor))))),
+                                AnyComponentWithIdentity(id: "value", component: AnyComponent(MultilineTextComponent(text: .plain(NSAttributedString(string: peer.addressName.flatMap { "@\($0)" } ?? "", font: Font.regular(17.0), textColor: theme.list.itemAccentColor)))))
                             ], alignment: .left, spacing: 4.0)),
                             contentInsets: UIEdgeInsets(top: 15.0, left: 0.0, bottom: 15.0, right: 0.0),
                             accessory: nil,
                             action: nil
                         )))
                     )
-                    phoneFooterComponent = AnyComponent(MultilineTextComponent(
-                        text: .plain(NSAttributedString(string: strings.AddContact_ContactWillBeSharedAfterMutual(peer.compactDisplayTitle).string, font: Font.regular(13.0), textColor: environment.theme.list.freeTextColor)),
-                        maximumNumberOfLines: 0
-                    ))
                 }
             } else {
                 phoneSectionItems.append(AnyComponentWithIdentity(id: "phone", component: AnyComponent(
@@ -642,28 +638,8 @@ final class NewContactScreenComponent: Component {
                 self.updateCountryCode(code: initialCountryCode, name: "", phoneNumber: initialPhoneNumberWithoutCountryCode)
             }
 
-            var optionsSectionItems: [AnyComponentWithIdentity<Empty>] = [
-                AnyComponentWithIdentity(id: "syncContact", component: AnyComponent(ListActionItemComponent(
-                    theme: theme,
-                    style: .glass,
-                    title: AnyComponent(MultilineTextComponent(
-                        text: .plain(NSAttributedString(
-                            string: strings.AddContact_SyncToPhone,
-                            font: Font.regular(presentationData.listsFontSize.baseDisplaySize),
-                            textColor: theme.list.itemPrimaryTextColor
-                        )),
-                        maximumNumberOfLines: 1
-                    )),
-                    accessory: .toggle(ListActionItemComponent.Toggle(style: .regular, isOn: self.syncContactToPhone, action: { [weak self] _ in
-                        guard let self else {
-                            return
-                        }
-                        self.syncContactToPhone = !self.syncContactToPhone
-                        self.state?.updated(transition: .spring(duration: 0.4))
-                    })),
-                    action: nil
-                )))
-            ]
+            // Nothing is copied to the phone's own contacts: a contact here has a Spark Name, not a number.
+            var optionsSectionItems: [AnyComponentWithIdentity<Empty>] = []
             var optionsFooterComponent: AnyComponent<Empty>?
             if let peer = component.initialData.peer, component.initialData.shareViaException {
                 optionsSectionItems.append(
@@ -694,28 +670,30 @@ final class NewContactScreenComponent: Component {
                 ))
             }
             
-            let optionsSectionSize = self.optionsSection.update(
-                transition: transition,
-                component: AnyComponent(ListSectionComponent(
-                    theme: theme,
-                    style: .glass,
-                    header: nil,
-                    footer: optionsFooterComponent,
-                    items: optionsSectionItems
-                )),
-                environment: {},
-                containerSize: CGSize(width: availableSize.width - sideInset - rightSideInset, height: 10000.0)
-            )
-            let optionsSectionFrame = CGRect(origin: CGPoint(x: sideInset, y: contentHeight), size: optionsSectionSize)
-            if let optionsSectionView = self.optionsSection.view {
-                if optionsSectionView.superview == nil {
-                    self.scrollView.addSubview(optionsSectionView)
-                    self.optionsSection.parentState = state
+            if !optionsSectionItems.isEmpty {
+                let optionsSectionSize = self.optionsSection.update(
+                    transition: transition,
+                    component: AnyComponent(ListSectionComponent(
+                        theme: theme,
+                        style: .glass,
+                        header: nil,
+                        footer: optionsFooterComponent,
+                        items: optionsSectionItems
+                    )),
+                    environment: {},
+                    containerSize: CGSize(width: availableSize.width - sideInset - rightSideInset, height: 10000.0)
+                )
+                let optionsSectionFrame = CGRect(origin: CGPoint(x: sideInset, y: contentHeight), size: optionsSectionSize)
+                if let optionsSectionView = self.optionsSection.view {
+                    if optionsSectionView.superview == nil {
+                        self.scrollView.addSubview(optionsSectionView)
+                        self.optionsSection.parentState = state
+                    }
+                    transition.setFrame(view: optionsSectionView, frame: optionsSectionFrame)
                 }
-                transition.setFrame(view: optionsSectionView, frame: optionsSectionFrame)
+                contentHeight += optionsSectionSize.height
+                contentHeight += sectionSpacing
             }
-            contentHeight += optionsSectionSize.height
-            contentHeight += sectionSpacing
 
             if case .peer = self.resolvedPeer {
                 if let qrSectionView = self.qrSection.view, qrSectionView.superview != nil {

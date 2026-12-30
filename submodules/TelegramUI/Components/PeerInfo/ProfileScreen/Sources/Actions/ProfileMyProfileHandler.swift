@@ -25,11 +25,10 @@ final class ProfileMyProfileHandler: ProfileActionHandler {
         case .editPhoneNumber:
             self.openChangePhoneNumber()
         case .editUsername:
-            // Today's `openSettings(.username)`: the frozen check, then the setup.
-            guard !self.environment.presentAccountFrozenInfoIfNeeded() else {
-                return true
+            // The name belongs to a Spark address and cannot be changed here.
+            if let addressName = self.environment.data?.peer?.addressName {
+                UIPasteboard.general.string = "@\(addressName)"
             }
-            self.environment.push(usernameSetupController(context: self.environment.context))
         case .editBusinessHours:
             let environment = self.environment
             guard let businessHours = (environment.data?.cachedData as? CachedUserData)?.businessHours else {

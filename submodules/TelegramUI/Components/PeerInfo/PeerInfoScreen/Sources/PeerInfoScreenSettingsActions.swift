@@ -218,10 +218,12 @@ extension PeerInfoScreenNode {
                 push(introController)
             }
         case .username:
-            guard let controller = self.controller, !controller.presentAccountFrozenInfoIfNeeded() else {
+            // The name belongs to a Spark address and cannot be changed here.
+            guard let addressName = self.data?.peer?.addressName else {
                 return
             }
-            push(usernameSetupController(context: self.context))
+            UIPasteboard.general.string = "@\(addressName)"
+            self.controller?.present(UndoOverlayController(presentationData: self.presentationData, content: .copy(text: self.presentationData.strings.Conversation_UsernameCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
         case .addAccount:
             let _ = (activeAccountsAndPeers(context: context)
             |> take(1)
@@ -262,7 +264,8 @@ extension PeerInfoScreenNode {
                 }
             })
         case .logout:
-            if case let .user(user) = self.data?.peer, let phoneNumber = user.phone {
+            if case let .user(user) = self.data?.peer {
+                let phoneNumber = user.phone ?? ""
                 if let controller = self.controller, let navigationController = controller.navigationController as? NavigationController {
                     self.controller?.push(logoutOptionsController(context: self.context, navigationController: navigationController, canAddAccounts: true, phoneNumber: phoneNumber))
                 }

@@ -11,6 +11,7 @@ import AccountContext
 import AlertUI
 import AlertComponent
 import PresentationDataUtils
+import PromptUI
 import TelegramPermissions
 import TelegramNotices
 import ContactsPeerItem
@@ -328,33 +329,11 @@ public class ContactsController: ViewController {
         }
         
         self.contactsNode.openInvite = { [weak self] in
-            let _ = (DeviceAccess.authorizationStatus(subject: .contacts)
-            |> take(1)
-            |> deliverOnMainQueue).start(next: { value in
-                guard let strongSelf = self else {
-                    return
-                }
-                switch value {
-                    case .allowed:
-                        (strongSelf.navigationController as? NavigationController)?.pushViewController(InviteContactsController(context: strongSelf.context), completion: {
-                            if let strongSelf = self {
-                                strongSelf.contactsNode.contactListNode.listNode.clearHighlightAnimated(true)
-                            }
-                        })
-                    case .notDetermined:
-                        DeviceAccess.authorizeAccess(to: .contacts)
-                        strongSelf.contactsNode.contactListNode.listNode.clearHighlightAnimated(true)
-                    default:
-                        let presentationData = strongSelf.presentationData
-                        strongSelf.present(AlertScreen(context: strongSelf.context, title: presentationData.strings.AccessDenied_Title, text: presentationData.strings.Contacts_AccessDeniedError, actions: [
-                            AlertScreen.Action(title: presentationData.strings.Common_NotNow),
-                            AlertScreen.Action(title: presentationData.strings.AccessDenied_Settings, type: .default, action: {
-                                self?.context.sharedContext.applicationBindings.openSettings()
-                            })
-                        ]), in: .window(.root))
-                        strongSelf.contactsNode.contactListNode.listNode.clearHighlightAnimated(true)
-                }
-            })
+            guard let self else {
+                return
+            }
+            self.contactsNode.contactListNode.listNode.clearHighlightAnimated(true)
+            self.present(self.context.sharedContext.makeShareScreen(context: self.context, params: ShareControllerParams(subject: .url(SparkNetwork.webUrl))), in: .window(.root))
         }
         
         self.contactsNode.openQrScan = { [weak self] in
@@ -619,59 +598,15 @@ public class ContactsController: ViewController {
     }
     
     @objc func addPressed() {
-        let _ = (DeviceAccess.authorizationStatus(subject: .contacts)
-        |> take(1)
-        |> deliverOnMainQueue).start(next: { [weak self] status in
-            guard let strongSelf = self else {
-                return
-            }
-            
-            switch status {
-                case .allowed:
-                    if let navigationController = strongSelf.context.sharedContext.mainWindow?.viewController as? NavigationController {
-                        let controller = strongSelf.context.sharedContext.makeNewContactScreen(
-                            context: strongSelf.context,
-                            peer: nil,
-                            firstName: nil,
-                            lastName: nil,
-                            phoneNumber: nil,
-                            shareViaException: false,
-                            completion: { [weak self] peer, stableId, contactData in
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                if let peer {
-                                    Queue.mainQueue().async {
-                                        // No source: the new-contact screen closes as it completes.
-                                        let context = strongSelf.context
-                                        context.sharedContext.pushPeerInfoController(context: context, peer: peer, push: { infoController in
-                                            if let navigationController = context.sharedContext.mainWindow?.viewController as? NavigationController {
-                                                navigationController.pushViewController(infoController)
-                                            }
-                                        })
-                                    }
-                                } else if let stableId, let contactData {
-                                    if let navigationController = strongSelf.context.sharedContext.mainWindow?.viewController as? NavigationController {
-                                        navigationController.pushViewController(strongSelf.context.sharedContext.makeDeviceContactInfoController(context: ShareControllerAppAccountContext(context: strongSelf.context), environment: ShareControllerAppEnvironment(sharedContext: strongSelf.context.sharedContext), subject: .vcard(nil, stableId, contactData), completed: nil, cancelled: nil))
-                                    }
-                                }
-                            }
-                        )
-                        navigationController.pushViewController(controller)
-                    }
-                case .notDetermined:
-                    DeviceAccess.authorizeAccess(to: .contacts)
-                default:
-                    let presentationData = strongSelf.presentationData
-                    if let navigationController = strongSelf.context.sharedContext.mainWindow?.viewController as? NavigationController, let topController = navigationController.topViewController as? ViewController {
-                        topController.present(AlertScreen(context: strongSelf.context, title: presentationData.strings.AccessDenied_Title, text: presentationData.strings.Contacts_AccessDeniedError, actions: [
-                            AlertScreen.Action(title: presentationData.strings.Common_NotNow),
-                            AlertScreen.Action(title: presentationData.strings.AccessDenied_Settings, type: .default, action: {
-                                self?.context.sharedContext.applicationBindings.openSettings()
-                            })
-                        ]), in: .window(.root))
-                    }
-            }
+        let context = self.context
+        presentSparkNamePrompt(context: context, present: { [weak self] controller in
+            self?.present(controller, in: .window(.root))
+        }, found: { peer in
+            context.sharedContext.pushPeerInfoController(context: context, peer: peer, push: { infoController in
+                if let navigationController = context.sharedContext.mainWindow?.viewController as? NavigationController {
+                    navigationController.pushViewController(infoController)
+                }
+            })
         })
     }
     

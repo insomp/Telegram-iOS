@@ -263,10 +263,8 @@ final class RustNetworkSession: NetworkEngineSession, RustEngineEventHandler {
         } else {
             rustEngineLog("\(self.logPrefix) created, key \(authInfo != nil ? "present" : "missing") selector \(self.selector.rawValue)\(self.runsPfs ? ", PFS in the engine" : ""), \(addresses.count) addresses, token \(self.requiresForeignAuthToken ? (self.authTokenReady ? "ready" : "missing") : "not required")")
             if let engine = self.engine, !self.isCdn {
-                mt_session_set_transport(engine, handle, UInt8(MTTransportAuto), self.httpPort)
-                if #available(macOS 10.14, iOS 12.0, *) {
-                    RustNetworkSession.setWebEndpoint(engine: engine, handle: handle, isTestingEnvironment: context.isTestingEnvironment)
-                }
+                // TCP only: the other ways lead to port 80 and to Telegram Web's servers, which this network does not have.
+                mt_session_set_transport(engine, handle, UInt8(MTTransportTcp), self.httpPort)
             }
         }
 

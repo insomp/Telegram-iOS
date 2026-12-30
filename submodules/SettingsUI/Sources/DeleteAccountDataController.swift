@@ -421,9 +421,8 @@ func deleteAccountDataController(context: AccountContext, mode: DeleteAccountDat
                     }
                 case .groups:
                     nextMode = .messages
-                case .messages:
-                    nextMode = .phone
-                case .phone:
+                case .messages, .phone:
+                    // An account has no phone number to confirm with.
                     if let twoStepAuthData = twoStepAuthData, case .set = twoStepAuthData {
                         nextMode = .password
                     } else {

@@ -425,9 +425,6 @@ public struct NetworkInitializationArguments {
         self.networkEngineFactory = networkEngineFactory
     }
 }
-#if os(iOS)
-private let cloudDataContext = Atomic<CloudDataContext?>(value: nil)
-#endif
 
 func networkEngineRustDisabled(appConfiguration: AppConfiguration) -> Bool {
     guard let data = appConfiguration.data, let value = data["mtproto_engine_rust_disabled"] else {
@@ -639,57 +636,16 @@ func initializedNetwork(accountId: AccountRecordId, arguments: NetworkInitializa
                 }
             }
             
-            let seedAddressList: [Int: [String]]
-            
-            if testingEnvironment {
-                seedAddressList = [
-                    1: ["149.154.175.10"],
-                    2: ["149.154.167.40"],
-                    3: ["149.154.175.117"]
-                ]
-            } else {
-                seedAddressList = [
-                    1: ["149.154.175.50", "2001:b28:f23d:f001::a"],
-                    2: ["149.154.167.50", "95.161.76.100", "2001:67c:4e8:f002::a"],
-                    3: ["149.154.175.100", "2001:b28:f23d:f003::a"],
-                    4: ["149.154.167.91", "2001:67c:4e8:f004::a"],
-                    5: ["149.154.171.5", "2001:b28:f23f:f005::a"]
-                ]
-            }
-            
-            for (id, ips) in seedAddressList {
-                context.setSeedAddressSetForDatacenterWithId(id, seedAddressSet: MTDatacenterAddressSet(addressList: ips.map { MTDatacenterAddress(ip: $0, port: 443, preferForMedia: false, restrictToTcp: false, cdn: false, preferForProxy: false, secret: nil) }))
-            }
+            // This network has one server. Telegram's addresses are not in the app at all.
+            context.setSeedAddressSetForDatacenterWithId(MTSparkNetwork.datacenterId, seedAddressSet: MTDatacenterAddressSet(addressList: [
+                MTDatacenterAddress(ip: MTSparkNetwork.serverIp, port: MTSparkNetwork.serverPort, preferForMedia: false, restrictToTcp: false, cdn: false, preferForProxy: false, secret: nil)
+            ]))
             
             context.keychain = keychain
-            var wrappedAdditionalSource: MTSignal?
-            #if os(iOS)
-            if #available(iOS 10.0, *), !supplementary, arguments.isICloudEnabled {
-                var cloudDataContextValue: CloudDataContext?
-                if let value = cloudDataContext.with({ $0 }) {
-                    cloudDataContextValue = value
-                } else {
-                    cloudDataContextValue = makeCloudDataContext(encryptionProvider: arguments.encryptionProvider)
-                    let _ = cloudDataContext.swap(cloudDataContextValue)
-                }
-                
-                if let cloudDataContext = cloudDataContextValue {
-                    wrappedAdditionalSource = MTSignal(generator: { subscriber in
-                        let disposable = cloudDataContext.get(phoneNumber: .single(phoneNumber)).start(next: { value in
-                            subscriber?.putNext(value)
-                        }, completed: {
-                            subscriber?.putCompletion()
-                        })
-                        return MTBlockDisposable(block: {
-                            disposable.dispose()
-                        })
-                    })
-                }
-            }
-            #endif
             
+            // Telegram's app looks for other addresses of its servers through Google's DNS, iCloud and push messages when
+            // it cannot connect (setDiscoverBackupAddressListSignal). Those would lead to Telegram, so nothing looks here.
             if !supplementary {
-                context.setDiscoverBackupAddressListSignal(MTBackupAddressSignals.fetchBackupIps(testingEnvironment, currentContext: context, additionalSource: wrappedAdditionalSource, phoneNumber: phoneNumber, mainDatacenterId: datacenterId))
                 let externalRequestVerificationStream = arguments.externalRequestVerificationStream
                 context.setExternalRequestVerification({ nonce in
                     return MTSignal(generator: { subscriber in
@@ -1821,13 +1777,23 @@ private func networkRequestDependency(tag: NetworkRequestDependencyTag?) -> ((Wr
 
 public func retryRequest<T>(signal: Signal<T, MTRpcError>) -> Signal<T, NoError> {
     return signal
-    |> retry(0.2, maxDelay: 5.0, onQueue: Queue.concurrentDefaultQueue())
+    |> retry(retryOnError: { error in
+        return !isMissingMethodError(error)
+    }, delayIncrement: 0.2, maxDelay: 5.0, maxRetries: nil, onQueue: .concurrentDefaultQueue())
+    |> `catch` { _ in
+        return .never()
+    }
+}
+
+/// The server does not have this method, so asking again cannot help.
+private func isMissingMethodError(_ error: MTRpcError) -> Bool {
+    return error.errorDescription == "METHOD_NOT_SUPPORTED"
 }
 
 public func retryRequestIfNotFrozen<T>(signal: Signal<T, MTRpcError>) -> Signal<T?, NoError> {
     return signal
     |> retry(retryOnError: { error in
-        if error.errorDescription == "FROZEN_METHOD_INVALID" {
+        if error.errorDescription == "FROZEN_METHOD_INVALID" || isMissingMethodError(error) {
             return false
         }
         return true

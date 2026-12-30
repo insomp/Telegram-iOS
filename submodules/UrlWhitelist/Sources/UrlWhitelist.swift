@@ -1,12 +1,9 @@
 import Foundation
+import MtProtoKit
 import UrlEscaping
 
 private let whitelistedHosts: Set<String> = Set([
-    "t.me",
-    "telegram.me",
-    "telegra.ph",
-    "telesco.pe",
-    "fragment.com"
+    MTSparkNetwork.domain.lowercased()
 ])
 
 public func isConcealedUrlWhitelisted(_ url: URL) -> Bool {
@@ -17,18 +14,6 @@ public func isConcealedUrlWhitelisted(_ url: URL) -> Bool {
         }
         if whitelistedHosts.contains(host) {
             return true
-        }
-    }
-    if let host = url.host?.lowercased(), host == "telegram.org" {
-        let whitelistedNativePrefixes: Set<String> = Set([
-            "/blog/",
-            "/tour/"
-        ])
-
-        for nativePrefix in whitelistedNativePrefixes {
-            if url.path.starts(with: nativePrefix) {
-                return true
-            }
         }
     }
     return false

@@ -4,12 +4,7 @@ import TelegramCore
 import Emoji
 
 private let whitelistedHosts: Set<String> = Set([
-    "telegram.org",
-    "t.me",
-    "telegram.me",
-    "telegra.ph",
-    "telesco.pe",
-    "fragment.com"
+    SparkNetwork.domain.lowercased()
 ])
 
 private let dataDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType([.link]).rawValue)
@@ -352,7 +347,17 @@ public func generateTextEntities(_ text: String, enabledTypes: EnabledEntityType
             if notFound {
                 if let (type, range) = currentEntity {
                     switch type {
-                    case .command, .mention:
+                    case .mention:
+                        if scalar == "." || scalar == "-" {
+                            // Part of a Spark Name only if more of the name follows: "@alice." ends a sentence. The
+                            // server finds names in the same way.
+                        } else if SparkNetwork.isNameCharacter(scalar) {
+                            currentEntity = (type, range.lowerBound ..< utf16.index(after: index))
+                        } else if delimiterSet.contains(scalar) {
+                            commitEntity(utf16, type, range, enabledTypes, &entities)
+                            currentEntity = nil
+                        }
+                    case .command:
                         if validIdentifierSet.contains(scalar) {
                             currentEntity = (type, range.lowerBound ..< utf16.index(after: index))
                         } else if delimiterSet.contains(scalar) {

@@ -209,41 +209,6 @@ private func profileSearchableItems(
     
     items.append(
         SettingsSearchableItem(
-            id: "edit/change-number",
-            title: strings.Settings_PhoneNumber,
-            alternate: synonyms(strings.SettingsSearch_Synonyms_EditProfile_PhoneNumber),
-            icon: icon,
-            breadcrumbs: [strings.EditProfile_Title],
-            present: { context, _, present in
-                let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-                |> deliverOnMainQueue).start(next: { peer in
-                    var phoneNumber: String?
-                    if case let .user(user) = peer {
-                        phoneNumber = user.phone
-                    }
-                    present(.push, PrivacyIntroController(context: context, mode: .changePhoneNumber(phoneNumber ?? ""), proceedAction: {
-                        present(.push, ChangePhoneNumberController(context: context))
-                    }))
-                })
-            }
-        )
-    )
-    items.append(
-        SettingsSearchableItem(
-            id: "edit/username",
-            title: strings.Settings_Username,
-            alternate: synonyms(strings.SettingsSearch_Synonyms_EditProfile_Username),
-            icon: icon,
-            breadcrumbs: [strings.EditProfile_Title],
-            present: { context, _, present in
-                let controller = usernameSetupController(context: context)
-                present(.modal, controller)
-            }
-        )
-    )
-    
-    items.append(
-        SettingsSearchableItem(
             id: "edit/your-color",
             title: strings.Settings_YourColor,
             alternate: [],

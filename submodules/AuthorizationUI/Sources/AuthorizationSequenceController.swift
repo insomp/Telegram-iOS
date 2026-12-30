@@ -1275,98 +1275,176 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
         return controller
     }
     
+    // MARK: Spark Name login
+    
+    private func sparkNameController() -> SparkNameController {
+        if let controller = self.viewControllers.compactMap({ $0 as? SparkNameController }).first {
+            return controller
+        }
+        
+        var back: (() -> Void)?
+        if !self.otherAccountPhoneNumbers.1.isEmpty {
+            back = { [weak self] in
+                guard let self else {
+                    return
+                }
+                let _ = (self.sharedContext.accountManager.transaction { transaction -> Void in
+                    transaction.removeAuth()
+                }).startStandalone()
+            }
+        }
+        
+        let controller = SparkNameController(presentationData: self.presentationData, back: back)
+        controller.proceed = { [weak self, weak controller] name in
+            guard let self else {
+                return
+            }
+            controller?.inProgress = true
+            
+            self.actionDisposable.set((sendAuthorizationCode(accountManager: self.sharedContext.accountManager, account: self.account, phoneNumber: "@" + name, apiId: self.apiId, apiHash: self.apiHash, pushNotificationConfiguration: nil, firebaseSecretStream: self.sharedContext.firebaseSecretStream, syncContacts: false, disableAuthTokens: true, forcedPasswordSetupNotice: { _ in
+                return nil
+            })
+            |> deliverOnMainQueue).startStrict(next: { [weak self, weak controller] result in
+                controller?.inProgress = false
+                if case let .sentCode(account) = result {
+                    self?.account = account
+                }
+            }, error: { [weak self, weak controller] error in
+                guard let self, let controller else {
+                    return
+                }
+                controller.inProgress = false
+                
+                let strings = self.presentationData.strings
+                let text: String
+                switch error {
+                case .limitExceeded, .phoneLimitExceeded:
+                    text = strings.Login_CodeFloodError
+                case .invalidPhoneNumber, .phoneBanned:
+                    text = strings.SparkLogin_ErrorNameInvalid
+                case .appOutdated:
+                    text = strings.Login_ErrorAppOutdated
+                case .timeout:
+                    text = strings.Login_NetworkError
+                case let .generic(info):
+                    switch info?.1 ?? "" {
+                    case "SPARK_NAME_INVALID":
+                        text = strings.SparkLogin_ErrorNameInvalid
+                    case "SPARK_NAME_NOT_FOUND":
+                        text = strings.SparkLogin_ErrorNameNotFound
+                    case "SPARK_LOOKUP_FAILED":
+                        text = strings.SparkLogin_ErrorLookup
+                    default:
+                        text = strings.SparkLogin_ErrorServer(info?.1 ?? "?").string
+                    }
+                }
+                controller.showError(text)
+            }))
+        }
+        return controller
+    }
+    
+    private func sparkSignController(name: String, code: String, phoneCodeHash: String) -> SparkSignController {
+        if let controller = self.viewControllers.compactMap({ $0 as? SparkSignController }).first(where: { $0.phoneCodeHash == phoneCodeHash }) {
+            return controller
+        }
+        
+        let controller = SparkSignController(presentationData: self.presentationData, name: name, code: code, phoneCodeHash: phoneCodeHash, back: { [weak self] in
+            self?.returnToSparkName()
+        })
+        controller.signed = { [weak self, weak controller] signature in
+            guard let self, let controller else {
+                return
+            }
+            controller.inProgress = true
+            self.finishSparkSignIn(controller: controller, signature: signature)
+        }
+        controller.poll = { [weak self, weak controller] in
+            guard let self, let controller else {
+                return
+            }
+            self.finishSparkSignIn(controller: controller, signature: nil)
+        }
+        return controller
+    }
+    
+    private func returnToSparkName() {
+        self.actionDisposable.set(nil)
+        let _ = self.engine.auth.setState(state: UnauthorizedAccountState(isTestingEnvironment: self.account.testingEnvironment, masterDatacenterId: self.account.masterDatacenterId, contents: .empty)).startStandalone()
+    }
+    
+    private func finishSparkSignIn(controller: SparkSignController, signature: String?) {
+        self.actionDisposable.set((signInWithSparkName(accountManager: self.sharedContext.accountManager, account: self.account, signature: signature)
+        |> deliverOnMainQueue).startStrict(next: { [weak self, weak controller] result in
+            controller?.stopPolling()
+            if case let .signUp(data) = result, let self {
+                let _ = beginSignUp(account: self.account, data: data).startStandalone()
+            }
+        }, error: { [weak self, weak controller] error in
+            guard let self, let controller else {
+                return
+            }
+            if error == .pending {
+                return
+            }
+            if signature == nil, case .server = error {
+                // The next question may get an answer.
+                return
+            }
+            controller.inProgress = false
+            
+            let strings = self.presentationData.strings
+            switch error {
+            case .pending:
+                break
+            case .invalidSignature:
+                controller.showError(strings.SparkLogin_ErrorSignature)
+            case .limitExceeded:
+                controller.showError(strings.Login_CodeFloodError)
+            case .registrationClosed:
+                controller.stopPolling()
+                controller.showError(strings.SparkLogin_ErrorClosed)
+            case .codeExpired:
+                controller.stopPolling()
+                controller.showError(strings.SparkLogin_ErrorExpired)
+            case let .server(text):
+                controller.showError(strings.SparkLogin_ErrorServer(text).string)
+            }
+        }))
+    }
+    
     private func updateState(state: InnerState) {
         switch state {
         case .authorized:
             self.authorizationCompleted()
         case let .state(state):
             switch state {
-                case .empty:
-                    if let _ = self.viewControllers.last as? AuthorizationSequenceSplashController {
-                    } else {
-                        var controllers: [ViewController] = []
-                        if self.otherAccountPhoneNumbers.1.isEmpty {
-                            controllers.append(self.splashController())
-                        } else {
-                            controllers.append(self.phoneEntryController(countryCode: AuthorizationSequenceCountrySelectionController.defaultCountryCode(), number: "", splashController: nil))
-                        }
-                        self.setViewControllers(controllers, animated: !self.viewControllers.isEmpty)
+                case .empty, .phoneEntry:
+                    self.setViewControllers([self.sparkNameController()], animated: !self.viewControllers.isEmpty)
+                case let .confirmationCodeEntry(number, type, phoneCodeHash, _, _, _, _, _):
+                    var controllers: [ViewController] = [self.sparkNameController()]
+                    if case let .fragment(url, _) = type, let code = SparkNetwork.parseCode(url), let name = SparkNetwork.parseName(number) {
+                        controllers.append(self.sparkSignController(name: name, code: code, phoneCodeHash: phoneCodeHash))
                     }
-                case let .phoneEntry(countryCode, number):
-                    var controllers: [ViewController] = []
-                    if !self.otherAccountPhoneNumbers.1.isEmpty {
-                        controllers.append(self.splashController())
-                    }
-                    var previousSplashController: AuthorizationSequenceSplashController?
-                    for c in self.viewControllers {
-                        if let c = c as? AuthorizationSequenceSplashController {
-                            previousSplashController = c
-                            break
-                        }
-                    }
-                
-                    if let validLayout = self.validLayout, case .tablet = validLayout.deviceMetrics.type {
-                        previousSplashController = nil
-                    }
-                
-                    controllers.append(self.phoneEntryController(countryCode: countryCode, number: number, splashController: previousSplashController))
-                    self.setViewControllers(controllers, animated: !self.viewControllers.isEmpty && (previousSplashController == nil || self.viewControllers.count > 2))
-                case let .confirmationCodeEntry(number, type, phoneCodeHash, timeout, nextType, _, previousCodeEntry, usePrevious):
-                    var controllers: [ViewController] = []
-                    if !self.otherAccountPhoneNumbers.1.isEmpty {
-                        controllers.append(self.splashController())
-                    }
-                    controllers.append(self.phoneEntryController(countryCode: AuthorizationSequenceCountrySelectionController.defaultCountryCode(), number: "", splashController: nil))
-                
-                    var isGoingBack = false
-                    if case let .emailSetupRequired(appleSignInAllowed) = type {
-                        self.appleSignInAllowed = appleSignInAllowed
-                        controllers.append(self.emailSetupController(number: number, appleSignInAllowed: appleSignInAllowed))
-                    } else {
-                        if let _ = self.currentEmail {
-                            controllers.append(self.emailSetupController(number: number, appleSignInAllowed: self.appleSignInAllowed))
-                        }
-                        
-                        if let previousCodeEntry, case let .confirmationCodeEntry(number, previousType, phoneCodeHash, timeout, nextType, _, _, _) = previousCodeEntry, usePrevious {
-                            controllers.append(self.codeEntryController(number: number, phoneCodeHash: phoneCodeHash, email: self.currentEmail, type: previousType, nextType: nextType, timeout: timeout, previousCodeType: type, isPrevious: true, termsOfService: nil))
-                            isGoingBack = true
-                        } else {
-                            var previousCodeType: SentAuthorizationCodeType?
-                            if let previousCodeEntry, case let .confirmationCodeEntry(_, type, _, _, _, _, _, _) = previousCodeEntry {
-                                previousCodeType = type
-                            }
-                            controllers.append(self.codeEntryController(number: number, phoneCodeHash: phoneCodeHash, email: self.currentEmail, type: type, nextType: nextType, timeout: timeout, previousCodeType: previousCodeType, isPrevious: false, termsOfService: nil))
-                        }
-                    }
-                
-                    if isGoingBack, let currentLastController = self.viewControllers.last as? AuthorizationSequenceCodeEntryController, !currentLastController.isPrevious {
-                        var tempControllers = controllers
-                        tempControllers.append(currentLastController)
-                        self.setViewControllers(tempControllers, animated: false)
-                        Queue.mainQueue().justDispatch {
-                            self.setViewControllers(controllers, animated: true)
-                        }
-                    } else {
-                        self.setViewControllers(controllers, animated: !self.viewControllers.isEmpty)
-                    }
+                    self.setViewControllers(controllers, animated: !self.viewControllers.isEmpty)
                 case let .passwordEntry(hint, _, _, suggestReset, syncContacts):
                     var controllers: [ViewController] = []
                     if !self.otherAccountPhoneNumbers.1.isEmpty {
-                        controllers.append(self.splashController())
+                        controllers.append(self.sparkNameController())
                     }
                     controllers.append(self.passwordEntryController(hint: hint, suggestReset: suggestReset, syncContacts: syncContacts))
                     self.setViewControllers(controllers, animated: !self.viewControllers.isEmpty)
                 case let .passwordRecovery(_, _, _, emailPattern, syncContacts):
                     var controllers: [ViewController] = []
                     if !self.otherAccountPhoneNumbers.1.isEmpty {
-                        controllers.append(self.splashController())
+                        controllers.append(self.sparkNameController())
                     }
                     controllers.append(self.passwordRecoveryController(emailPattern: emailPattern, syncContacts: syncContacts))
                     self.setViewControllers(controllers, animated: !self.viewControllers.isEmpty)
                 case let .awaitingAccountReset(protectedUntil, number, _):
                     var controllers: [ViewController] = []
                     if !self.otherAccountPhoneNumbers.1.isEmpty {
-                        controllers.append(self.splashController())
+                        controllers.append(self.sparkNameController())
                     }
                     controllers.append(self.awaitingAccountResetController(protectedUntil: protectedUntil, number: number))
                     self.setViewControllers(controllers, animated: !self.viewControllers.isEmpty)
@@ -1374,7 +1452,7 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
                     var controllers: [ViewController] = []
                     var displayCancel = false
                     if !self.otherAccountPhoneNumbers.1.isEmpty {
-                        controllers.append(self.splashController())
+                        controllers.append(self.sparkNameController())
                     } else {
                         displayCancel = true
                     }
@@ -1383,7 +1461,7 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
                 case let .payment(number, codeHash, storeProduct, premiumDays, supportEmailAddress, supportEmailSubject, _):
                     var controllers: [ViewController] = []
                     if !self.otherAccountPhoneNumbers.1.isEmpty {
-                        controllers.append(self.splashController())
+                        controllers.append(self.sparkNameController())
                     }
                 controllers.append(self.paymentController(number: number, phoneCodeHash: codeHash, storeProduct: storeProduct, premiumDays: premiumDays, supportEmailAddress: supportEmailAddress, supportEmailSubject: supportEmailSubject))
                     self.setViewControllers(controllers, animated: !self.viewControllers.isEmpty)

@@ -47,6 +47,7 @@
 #import <MtProtoKit/MTSerialization.h>
 #import <MtProtoKit/MTSessionInfo.h>
 #import <MtProtoKit/MTSignal.h>
+#import <MtProtoKit/MTSparkNetwork.h>
 #import <MtProtoKit/MTSubscriber.h>
 #import <MtProtoKit/MTTcpTransport.h>
 #import <MtProtoKit/MTTime.h>

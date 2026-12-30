@@ -1,3 +1,79 @@
+# SparkChat for iOS
+
+A fork of [Telegram for iOS](https://github.com/TelegramMessenger/Telegram-iOS) (13.5) for a messaging network of your own,
+where people sign in with the [Firo Spark Name](https://firo.org) they own. There are no phone numbers and no passwords. It
+talks only to the server you build it for ([sparkd](https://github.com/insomp/sparkchat-server)), never to Telegram's. The
+Android app for the same server is [here](https://github.com/insomp/Telegram-Android).
+
+Not made or endorsed by Telegram or by the Firo project. "SparkChat" and its icon are placeholders: change them freely.
+
+## Signing in
+
+1. You type your Spark Name, and the server answers with a code.
+2. The app shows a message with that code. You sign it in Firo Core with the Spark address of the name
+   (**File > Sign message**), either on the server's web page on your computer, or by pasting the signature into the app.
+3. The server looks up which address the name belongs to on the Firo chain and checks the signature.
+
+## Building it
+
+You need a Mac with Apple silicon, Xcode 27.1 or later, about 100 GB of free disk space and a few hours for the first build.
+The app has to know your server's address and key; on the server, `sparkd key` prints both.
+
+```bash
+git clone --recursive -j8 -b spark-network https://github.com/insomp/telegram-ios.git
+cd telegram-ios
+sparkd key > network.json                              # on the server; copy the file here
+python3 tools/spark/configure_network.py network.json --bundle-id com.example.sparkchat
+tools/spark/build_simulator.sh                         # builds the app and starts it in the iPhone simulator
+```
+
+**On an iPhone.** Add your Apple Developer team, so that Xcode can sign the app, and open the project:
+
+```bash
+python3 tools/spark/configure_network.py network.json --bundle-id com.example.sparkchat --team-id ABCDE12345
+python3 build-system/Make/Make.py --overrideXcodeVersion --cacheDir "$HOME/telegram-bazel-cache" \
+    generateProject --configurationPath build-input/spark-configuration.json --xcodeManagedCodesigning
+```
+
+After a new server key the app has to be built again.
+
+## Making it yours
+
+| What | Where |
+|---|---|
+| Name | `app_name` in the server's configuration, then `configure_network.py` |
+| Icon and logo | `tools/spark/make_brand.py` |
+| Bundle id | `--bundle-id` of `configure_network.py` |
+
+## What is different from Telegram
+
+- One server, whose address and key are in `submodules/MtProtoKit/Sources/MTSparkNetwork.m`. Telegram's servers, keys, address
+  lookups and web fallbacks are out.
+- `AuthorizationUI/Sources/SparkNameController.swift` and `SparkSignController.swift` replace the phone-number login.
+- Names follow Firo's rule: 1 to 20 letters, digits, hyphens and dots. They are changed on the chain, not in the app.
+- The app does not read the phone's contacts. "Add contact" looks a person up by Spark Name.
+- Links to people are `https://<your domain>/<name>`. `t.me` links open in the browser, as they belong to another network.
+- Groups, channels, calls, secret chats and most privacy settings are gone from the main menus, because the server does not have
+  them. Some smaller menus still offer such things and get an error.
+
+**Notifications.** iOS lets no app keep a connection open in the background, so new messages show up when the app is opened.
+Notifications before that need Apple's push service: a paid Apple Developer account, and support for it in the server, which it
+does not have yet.
+
+**Encryption.** Messages are encrypted between the app and the server, not end to end: whoever runs the server can read them.
+
+Tests that expect `t.me` links or Telegram's servers have not been adapted.
+
+## Licence
+
+The original repository has no licence file, but Telegram offers its apps under the GNU GPL. Treat this fork the same way: if you
+give the app to other people, offer them your source code too. The GPL and Apple's App Store terms are known to conflict, so
+get advice before you publish there.
+
+---
+
+The rest is Telegram's own guide, for reference.
+
 # Telegram iOS Source Code Compilation Guide
 
 We welcome all developers to use our API and source code to create applications on our platform.

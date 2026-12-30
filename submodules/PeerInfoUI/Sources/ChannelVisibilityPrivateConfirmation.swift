@@ -1,4 +1,5 @@
 import Foundation
+import TelegramCore
 
 /// The username that saving Channel/Group Type releases for anyone to take, which the save confirms first: the chat's
 /// editable username when the save clears it (`submittedAddressName` is the address name the save sends, `""` to
@@ -15,7 +16,7 @@ public func channelVisibilityUsernameReleasedBySave(editableUsername: String?, s
 /// formatted string (`usernameRanges`, in UTF-16 offsets), together with the `t.me/` before it, between `**`. Usernames
 /// hold only letters, digits and underscores, none of which the alert's markdown reads.
 public func channelVisibilityPrivateConfirmationMarkdownText(_ text: String, usernameRanges: [NSRange]) -> String {
-    let linkPrefix = "t.me/" as NSString
+    let linkPrefix = "\(SparkNetwork.domain)/" as NSString
     let result = NSMutableString(string: text)
     let length = result.length
     for range in usernameRanges.sorted(by: { $0.location > $1.location }) {

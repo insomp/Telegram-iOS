@@ -267,14 +267,17 @@ extension SettingsScreen {
                 self.trimPush(introController)
             }
         case .username:
-            guard !self.presentAccountFrozenInfoIfNeeded() else {
+            // The name belongs to a Spark address and cannot be changed here.
+            guard let addressName = self.currentData?.peer?.addressName else {
                 return
             }
-            self.trimPush(usernameSetupController(context: context))
+            UIPasteboard.general.string = "@\(addressName)"
+            self.present(UndoOverlayController(presentationData: self.presentationData, content: .copy(text: self.presentationData.strings.Conversation_UsernameCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
         case .addAccount:
             self.addAccount()
         case .logout:
-            if case let .user(user) = self.currentData?.peer, let phoneNumber = user.phone, let navigationController = self.navigationController as? NavigationController {
+            if case let .user(user) = self.currentData?.peer, let navigationController = self.navigationController as? NavigationController {
+                let phoneNumber = user.phone ?? ""
                 self.push(logoutOptionsController(context: context, navigationController: navigationController, canAddAccounts: true, phoneNumber: phoneNumber))
             }
         case .rememberPassword:

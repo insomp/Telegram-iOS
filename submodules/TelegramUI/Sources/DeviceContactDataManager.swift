@@ -510,31 +510,14 @@ private final class DeviceContactDataManagerPrivateImpl {
     init(queue: Queue, accountManager: AccountManager<TelegramAccountManagerTypes>) {
         self.queue = queue
         self.accountManager = accountManager
-        self.accessDisposable = (DeviceAccess.authorizationStatus(subject: .contacts)
-        |> delay(2.0, queue: .mainQueue())
-        |> deliverOn(self.queue)).startStrict(next: { [weak self] authorizationStatus in
-            guard let strongSelf = self, authorizationStatus != .notDetermined else {
+        // The phone's own contacts stay on the phone: people are found by their Spark Name.
+        self.queue.async { [weak self] in
+            guard let self else {
                 return
             }
-            strongSelf.accessInitialized = true
-            if authorizationStatus == .allowed {
-                let dataContext = DeviceContactDataModernContext(queue: strongSelf.queue, accountManager: strongSelf.accountManager, updated: { stableIdToBasicContactData in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    strongSelf.updateAll(stableIdToBasicContactData)
-                }, appSpecificReferencesUpdated: { appSpecificReferences in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    strongSelf.updateAppSpecificReferences(appSpecificReferences: appSpecificReferences)
-                })
-                strongSelf.dataContext = dataContext
-                strongSelf.personNameDisplayOrder.set(dataContext.personNameDisplayOrder())
-            } else {
-                strongSelf.updateAll([:])
-            }
-        })
+            self.accessInitialized = true
+            self.updateAll([:])
+        }
     }
     
     deinit {

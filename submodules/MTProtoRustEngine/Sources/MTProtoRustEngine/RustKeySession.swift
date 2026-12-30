@@ -144,10 +144,8 @@ final class RustKeySession: RustEngineEventHandler {
         }
         rustEngineImportantLog("\(self.logPrefix) created, \(addresses.count) addresses\(self.holdsForUnsupportedProxy ? ", waiting: a WEB proxy this engine cannot carry" : "")")
         if let engine = self.engine {
-            mt_session_set_transport(engine, handle, UInt8(MTTransportAuto), httpPort)
-            if #available(macOS 10.14, iOS 12.0, *) {
-                RustNetworkSession.setWebEndpoint(engine: engine, handle: handle, isTestingEnvironment: context.isTestingEnvironment)
-            }
+            // TCP only: the other ways lead to port 80 and to Telegram Web's servers, which this network does not have.
+            mt_session_set_transport(engine, handle, UInt8(MTTransportTcp), httpPort)
         }
         if schemes.isEmpty {
             self.requestedSchemes = true

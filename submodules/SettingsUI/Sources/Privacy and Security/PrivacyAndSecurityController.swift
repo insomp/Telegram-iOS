@@ -136,6 +136,16 @@ private enum PrivacyAndSecurityEntry: ItemListNodeEntry {
     case dataSettingsInfo(PresentationTheme, String)
     case openLinksIn(PresentationTheme, String, String)
     
+    /// The server of this network does not keep the other settings. A row for them would look as if it had an effect.
+    var isSupportedByServer: Bool {
+        switch self {
+        case .blockedPeers, .passcode, .accountHeader, .accountTimeout, .openLinksIn:
+            return true
+        default:
+            return false
+        }
+    }
+    
     var section: ItemListSectionId {
         switch self {
         case .blockedPeers, .activeSessions, .passcode, .twoStepVerification, .passkeys, .messageAutoremoveTimeout, .messageAutoremoveInfo:
@@ -805,18 +815,7 @@ private func privacyAndSecurityControllerEntries(
     }
     
     entries.append(.accountHeader(presentationData.theme, presentationData.strings.PrivacySettings_DeleteAccountTitle.uppercased()))
-    if let privacySettings = privacySettings {
-        let value: Int32
-        if let updatingAccountTimeoutValue = state.updatingAccountTimeoutValue {
-            value = updatingAccountTimeoutValue
-        } else {
-            value = privacySettings.accountRemovalTimeout
-        }
-        
-        entries.append(.accountTimeout(presentationData.theme, presentationData.strings.PrivacySettings_DeleteAccountIfAwayFor,  presentationData.strings.MessageTimer_Months(max(1, value / (60 * 60 * 24 * 30)))))
-    } else {
-        entries.append(.accountTimeout(presentationData.theme, presentationData.strings.PrivacySettings_DeleteAccountIfAwayFor, presentationData.strings.Channel_NotificationLoading))
-    }
+    entries.append(.accountTimeout(presentationData.theme, presentationData.strings.PrivacySettings_DeleteAccountNow, ""))
     entries.append(.accountInfo(presentationData.theme, presentationData.strings.PrivacySettings_DeleteAccountHelp))
     
     entries.append(.dataSettings(presentationData.theme, presentationData.strings.PrivacySettings_DataSettings))
@@ -824,7 +823,7 @@ private func privacyAndSecurityControllerEntries(
     
     entries.append(.openLinksIn(presentationData.theme, presentationData.strings.ChatSettings_OpenLinksIn, defaultWebBrowser))
 
-    return entries
+    return entries.filter { $0.isSupportedByServer }
 }
 
 class PrivacyAndSecurityControllerImpl: ItemListController, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
@@ -1350,58 +1349,10 @@ public func privacyAndSecurityController(
         let signal = privacySettingsPromise.get()
         |> take(1)
         |> deliverOnMainQueue
-        updateAccountTimeoutDisposable.set(signal.start(next: { [weak updateAccountTimeoutDisposable] privacySettingsValue in
-            if let privacySettingsValue = privacySettingsValue {
+        updateAccountTimeoutDisposable.set(signal.start(next: { privacySettingsValue in
+            if privacySettingsValue != nil {
                 let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                let timeoutAction: (Int32) -> Void = { timeout in
-                    if let updateAccountTimeoutDisposable = updateAccountTimeoutDisposable {
-                        updateState { state in
-                            var state = state
-                            state.updatingAccountTimeoutValue = timeout
-                            return state
-                        }
-                        let applyTimeout: Signal<Void, NoError> = privacySettingsPromise.get()
-                        |> filter { $0 != nil }
-                        |> take(1)
-                        |> deliverOnMainQueue
-                        |> mapToSignal { value -> Signal<Void, NoError> in
-                            if let value = value {
-                                privacySettingsPromise.set(.single(AccountPrivacySettings(presence: value.presence, groupInvitations: value.groupInvitations, voiceCalls: value.voiceCalls, voiceCallsP2P: value.voiceCallsP2P, profilePhoto: value.profilePhoto, forwards: value.forwards, phoneNumber: value.phoneNumber, phoneDiscoveryEnabled: value.phoneDiscoveryEnabled, voiceMessages: value.voiceMessages, bio: value.bio, birthday: value.birthday, giftsAutoSave: value.giftsAutoSave, noPaidMessages: value.noPaidMessages, savedMusic: value.savedMusic, globalSettings: value.globalSettings, accountRemovalTimeout: timeout, messageAutoremoveTimeout: value.messageAutoremoveTimeout)))
-                            }
-                            return .complete()
-                        }
-                        updateAccountTimeoutDisposable.set((context.engine.privacy.updateAccountRemovalTimeout(timeout: timeout)
-                        |> then(applyTimeout)
-                        |> deliverOnMainQueue).start(completed: {
-                            updateState { state in
-                                var state = state
-                                state.updatingAccountTimeoutValue = nil
-                                return state
-                            }
-                        }))
-                    }
-                }
-                let timeoutValues: [Int32] = [
-                    1 * 30 * 24 * 60 * 60,
-                    3 * 30 * 24 * 60 * 60,
-                    6 * 30 * 24 * 60 * 60,
-                    365 * 24 * 60 * 60,
-                    548 * 24 * 60 * 60,
-                    730 * 24 * 60 * 60
-                ]
-                var timeoutItems: [ContextMenuItem] = timeoutValues.map { value in
-                    return .action(ContextMenuActionItem(text: presentationData.strings.MessageTimer_Months(max(1, value / (60 * 60 * 24 * 30))), icon: { theme in
-                        if privacySettingsValue.accountRemovalTimeout == value {
-                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor)
-                        } else {
-                            return UIImage()
-                        }
-                    }, action: { _, f in
-                        f(.default)
-                        timeoutAction(value)
-                    }, accessibilityIsSelected: privacySettingsValue.accountRemovalTimeout == value))
-                }
-                timeoutItems.append(.separator)
+                var timeoutItems: [ContextMenuItem] = []
                 timeoutItems.append(.action(ContextMenuActionItem(text: presentationData.strings.PrivacySettings_DeleteAccountNow, textColor: .destructive, icon: { _ in
                     return nil
                 }, action: { _, f in

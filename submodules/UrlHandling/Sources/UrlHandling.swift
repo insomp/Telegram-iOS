@@ -9,23 +9,13 @@ import TelegramNotices
 import AccountContext
 import WalletContext
 
+// Only this network's own links open inside the app. Telegram's lead to people and chats that are not here, so they
+// open as any other web page does.
 private let baseTelegramMePaths = [
-    "telegram.me",
-    "t.me", "telegram.dog"
+    SparkNetwork.domain.lowercased()
 ]
-private let telegramWebShortLinkHosts = [
-    "a.t.me", 
-    "k.t.me",
-    "z.t.me"
-]
-private let baseTelegraPhPaths = [
-    "telegra.ph/",
-    "te.legra.ph/",
-    "graph.org/",
-    "t.me/iv?",
-    "telegram.org/blog/",
-    "telegram.org/tour/"
-]
+private let telegramWebShortLinkHosts: [String] = []
+private let baseTelegraPhPaths: [String] = []
 
 public func isTelegramWebShortLink(_ url: String) -> Bool {
     var urlWithScheme = url
@@ -288,7 +278,7 @@ func parseInternalUrl(context: AccountContext?, query: String) -> ParsedInternal
                             }
                         }
                         if let _ = url {
-                            return .internalInstantView(url: "https://t.me/\(query)")
+                            return .internalInstantView(url: "https://\(SparkNetwork.domain)/\(query)")
                         }
                     } else if peerName == "contact" {
                         var code: String?
@@ -350,7 +340,7 @@ func parseInternalUrl(context: AccountContext?, query: String) -> ParsedInternal
                             }
                         }
                         if let _ = token {
-                            return .oauth(url: "https://t.me/\(query)")
+                            return .oauth(url: "https://\(SparkNetwork.domain)/\(query)")
                         }
                     } else {
                         if let value = queryItems.first(where: { $0.name == "free" })?.value, !value.isEmpty {
@@ -919,7 +909,7 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
         case let .premiumOffer(reference):
             return .single(.result(.premiumOffer(reference: reference)))
         case let .sendGrams(queryItems):
-            var walletUrl = URLComponents(string: "https://t.me/sendgrams")!
+            var walletUrl = URLComponents(string: "https://\(SparkNetwork.domain)/sendgrams")!
             walletUrl.queryItems = queryItems
             walletUrl.percentEncodedQuery = walletUrl.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
             if let value = walletUrl.string, WalletContext.isTonConnectUrl(value) {
