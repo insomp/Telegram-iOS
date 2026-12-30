@@ -19,31 +19,35 @@ Not made or endorsed by Telegram or by the Firo project. The icon is a placehold
 You need a Mac with Apple silicon, Xcode 27.1 or later, about 100 GB of free disk space and a few hours for the first build.
 The app has to know your server's address and key; on the server, `sparkd key` prints both.
 
+Sidelane uses `im.sidelane.messenger` for both the simulator and physical iPhones. For your own fork, replace it with a
+bundle ID registered to your Apple Developer team.
+
 ```bash
 git clone --recursive -j8 -b spark-network https://github.com/insomp/telegram-ios.git
 cd telegram-ios
-python3 tools/spark/configure_network.py network.json --bundle-id com.example.sidelane
+python3 tools/spark/configure_network.py network.json --bundle-id im.sidelane.messenger
 tools/spark/build_simulator.sh
 ```
 
 `network.json` is what `sparkd key` prints on the server; copy it into the folder first. Without it, leave `network.json` out of
 the command: the app then builds, but reaches no server. The last line builds the app and starts it in the iPhone simulator.
 
-**On an iPhone.** Add your Apple Developer team, so that Xcode can sign the app, and open the project:
+**On an iPhone.** Replace `ABCDE12345` with your Apple Developer Team ID so Xcode can sign the app.
 
 ```bash
-python3 tools/spark/configure_network.py network.json --bundle-id com.example.sidelane --team-id ABCDE12345
+python3 tools/spark/configure_network.py network.json --bundle-id im.sidelane.messenger --team-id ABCDE12345
 python3 build-system/Make/Make.py --overrideXcodeVersion --cacheDir "$HOME/telegram-bazel-cache" \
     generateProject --configurationPath build-input/spark-configuration.json --xcodeManagedCodesigning
 ```
 
 In Xcode, choose your iPhone at the top and press Run.
 
-**Notifications.** With `--team-id` the app asks for Apple's push service. Turn on *Push Notifications* for the bundle id in your Apple
-developer account, and give the server a key for it (`apple_key`, see the server's README). A notification says only "You have a new
-message": the names and texts stay between your server and the app.
+**Notifications.** Enable *Push Notifications* for the same bundle ID in Apple Developer. In `sparkd.json`, set
+`apple_app` to match `--bundle-id` (`im.sidelane.messenger` for Sidelane). Follow the
+[server instructions](https://github.com/insomp/sparkchat-server#readme) to configure `apple_team` and `apple_key`.
+Keep the APNs private key out of Git.
 
-After a new server key the app has to be built again.
+Rebuild the app if the server identity key printed by `sparkd key` changes.
 
 ## Making it yours
 
@@ -65,9 +69,8 @@ After a new server key the app has to be built again.
 - Groups, channels, calls, secret chats and most privacy settings are gone from the main menus, because the server does not have
   them. Some smaller menus still offer such things and get an error.
 
-**Notifications.** iOS lets no app keep a connection open in the background, so new messages show up when the app is opened.
-Notifications before that need Apple's push service: a paid Apple Developer account, and support for it in the server, which it
-does not have yet.
+**Notifications.** With Apple Push Notification service (APNs) configured, Sidelane can alert you while the app is in the
+background. The alert says “You have a new message” without revealing the sender or message text.
 
 **Encryption.** Messages are encrypted between the app and the server, not end to end: whoever runs the server can read them.
 
