@@ -41,6 +41,9 @@ extension CLLocationCoordinate2D {
 }
 
 public func nearbyVenues(context: AccountContext, story: Bool = false, latitude: Double, longitude: Double, query: String? = nil) -> Signal<ChatContextResultCollection?, NoError> {
+    guard SparkNetwork.hasExtras else {
+        return .single(nil)
+    }
     let botUsername: Signal<String, NoError>
     if story {
         botUsername = context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.App())

@@ -670,6 +670,9 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
                 if case let .channel(channel) = subject.author, case .broadcast = channel.info {
                     proximityNotification = nil
                 }
+                if !SparkNetwork.hasExtras {
+                    proximityNotification = nil
+                }
                 
                 let previousEntries = previousEntries.swap(entries)
                 let previousState = previousState.swap(state)

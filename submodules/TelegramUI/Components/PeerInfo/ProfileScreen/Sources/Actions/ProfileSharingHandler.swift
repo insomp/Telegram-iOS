@@ -108,7 +108,7 @@ final class ProfileSharingHandler: ProfileActionHandler {
     private func shareContact() {
         let environment = self.environment
         let context = environment.context
-        guard case let .user(user) = environment.userPeer, let phone = user.phone else {
+        guard case let .user(user) = environment.userPeer, let phone = SparkNetwork.contactName(of: user) else {
             return
         }
         let contact = TelegramMediaContact(firstName: user.firstName ?? "", lastName: user.lastName ?? "", phoneNumber: phone, peerId: user.id, vCardData: nil)

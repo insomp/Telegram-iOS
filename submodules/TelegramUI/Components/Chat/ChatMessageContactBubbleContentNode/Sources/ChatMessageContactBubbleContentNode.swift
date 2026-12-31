@@ -213,7 +213,7 @@ public class ChatMessageContactBubbleContentNode: ChatMessageBubbleContentNode {
                     }
                 }
                 
-                canAdd = !item.associatedData.deviceContactsNumbers.contains(selectedContact.phoneNumber)
+                canAdd = !SparkNetwork.isContactName(selectedContact.phoneNumber) && !item.associatedData.deviceContactsNumbers.contains(selectedContact.phoneNumber)
                     
                 updatedContactInfo = info
                 
@@ -583,6 +583,8 @@ public class ChatMessageContactBubbleContentNode: ChatMessageBubbleContentNode {
                 }
                 if let peerId = selectedContact?.peerId, let peer = item.message.peers[peerId] {
                     item.controllerInteraction.openPeer(EnginePeer(peer), .info(nil), nil, .default)
+                } else if let phoneNumber = selectedContact?.phoneNumber, SparkNetwork.isContactName(phoneNumber) {
+                    item.controllerInteraction.openPeerMention(String(phoneNumber.dropFirst()), nil)
                 } else {
                     let _ = item.controllerInteraction.openMessage(item.message, OpenMessageParams(mode: .default))
                 }
@@ -592,6 +594,10 @@ public class ChatMessageContactBubbleContentNode: ChatMessageBubbleContentNode {
     
     @objc private func addButtonPressed() {
         if let item = self.item {
+            if let contact = item.message.media.first(where: { $0 is TelegramMediaContact }) as? TelegramMediaContact, SparkNetwork.isContactName(contact.phoneNumber) {
+                item.controllerInteraction.openPeerMention(String(contact.phoneNumber.dropFirst()), nil)
+                return
+            }
             let _ = item.controllerInteraction.openMessage(item.message, OpenMessageParams(mode: .default))
         }
     }

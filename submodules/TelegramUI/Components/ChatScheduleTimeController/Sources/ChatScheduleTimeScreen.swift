@@ -448,6 +448,9 @@ private final class ChatScheduleTimeSheetContentComponent: Component {
                 contentHeight += 8.0
             } else if case .poll = component.mode {
                 contentHeight += 8.0
+            } else if !SparkNetwork.hasExtras {
+                // The server sends a planned message once.
+                contentHeight += 8.0
             } else {
                 transition.setFrame(layer: self.bottomSeparator, frame: CGRect(origin: CGPoint(x: sideInset, y: contentHeight), size: CGSize(width: availableSize.width - sideInset * 2.0, height: UIScreenPixel)))
                 self.bottomSeparator.backgroundColor = environment.theme.list.itemBlocksSeparatorColor.cgColor

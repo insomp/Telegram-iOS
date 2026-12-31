@@ -193,7 +193,7 @@ extension ProfileSnapshot {
                 isSupport: user.flags.contains(.isSupport),
                 isDeleted: user.isDeleted,
                 isBlocked: cachedUserData?.isBlocked ?? false,
-                hasPhone: user.phone != nil,
+                hasPhone: SparkNetwork.contactName(of: user) != nil,
                 hasEncryptionKey: data.encryptionKeyFingerprint != nil,
                 sendsPaidMessages: cachedUserData?.sendPaidMessageStars != nil,
                 giftsDisallowed: cachedUserData?.disallowedGifts == TelegramDisallowedGifts.All,

@@ -20,6 +20,9 @@ public func cleanPhoneNumber(_ text: String, removePlus: Bool = false) -> String
 }
 
 public func formatPhoneNumber(_ string: String) -> String {
+    if SparkNetwork.isContactName(string) {
+        return string
+    }
     do {
         let number = try phoneNumberUtil.parse("+" + string, defaultRegion: nil)
         return try phoneNumberUtil.format(number, numberFormat: .INTERNATIONAL)
@@ -29,6 +32,9 @@ public func formatPhoneNumber(_ string: String) -> String {
 }
 
 public func formatPhoneNumber(context: AccountContext, number: String) -> String {
+    if SparkNetwork.isContactName(number) {
+        return number
+    }
     if let pattern = lookupPatternByNumber(number, configuration: context.currentCountriesConfiguration.with { $0 }) {
         return "+\(formatPhoneNumberToMask(number, mask: pattern))"
     } else {

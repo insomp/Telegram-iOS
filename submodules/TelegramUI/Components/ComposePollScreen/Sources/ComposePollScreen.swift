@@ -1383,7 +1383,7 @@ final class ComposePollScreenComponent: Component {
                 }
                 if !isChannel {
                     self.isAnonymous = false
-                    if !self.isQuiz {
+                    if !self.isQuiz && SparkNetwork.hasExtras {
                         self.canAddOptions = true
                     }
                 } else {
@@ -1608,8 +1608,10 @@ final class ComposePollScreenComponent: Component {
             ))))
             self.resetPollText = nil
             
-            var pollDescriptionAttachment: ListComposePollOptionComponent.Attachment
-            pollDescriptionAttachment = .init(media: self.pollDescriptionMedia?.media, progress: self.pollDescriptionMedia?.progress, alwaysDisplayAttachButton: true)
+            var pollDescriptionAttachment: ListComposePollOptionComponent.Attachment?
+            if SparkNetwork.hasExtras {
+                pollDescriptionAttachment = .init(media: self.pollDescriptionMedia?.media, progress: self.pollDescriptionMedia?.progress, alwaysDisplayAttachButton: true)
+            }
             
             pollTextSectionItems.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(ListComposePollOptionComponent(
                 externalState: self.pollDescriptionInputState,
@@ -1727,8 +1729,10 @@ final class ComposePollScreenComponent: Component {
                     canDelete = false
                 }
                 
-                var pollOptionAttachment: ListComposePollOptionComponent.Attachment
-                pollOptionAttachment = .init(media: pollOption.media?.media, progress: pollOption.media?.progress, alwaysDisplayAttachButton: false)
+                var pollOptionAttachment: ListComposePollOptionComponent.Attachment?
+                if SparkNetwork.hasExtras {
+                    pollOptionAttachment = .init(media: pollOption.media?.media, progress: pollOption.media?.progress, alwaysDisplayAttachButton: false)
+                }
                 
                 pollOptionsSectionItems.append(AnyComponentWithIdentity(id: pollOption.id, component: AnyComponent(ListComposePollOptionComponent(
                     externalState: pollOption.textInputState,
@@ -2107,7 +2111,7 @@ final class ComposePollScreenComponent: Component {
                 action: nil
             ))))
             
-            if !isChannel {
+            if !isChannel && SparkNetwork.hasExtras {
                 pollSettingsSectionItems.append(AnyComponentWithIdentity(id: "adding", component: AnyComponent(ListActionItemComponent(
                     theme: theme,
                     style: .glass,
@@ -2392,7 +2396,7 @@ final class ComposePollScreenComponent: Component {
                 ))
             }
             
-            if isChannel {
+            if isChannel && SparkNetwork.hasExtras {
                 pollSettingsSectionItems.append(AnyComponentWithIdentity(id: "subscribers", component: AnyComponent(ListActionItemComponent(
                     theme: theme,
                     style: .glass,
@@ -2555,8 +2559,10 @@ final class ComposePollScreenComponent: Component {
             }
             contentHeight += pollSettingsSectionSize.height
             
-            var quizAnswerAttachment: ListComposePollOptionComponent.Attachment
-            quizAnswerAttachment = .init(media: self.quizAnswerMedia?.media, progress: self.quizAnswerMedia?.progress, alwaysDisplayAttachButton: true)
+            var quizAnswerAttachment: ListComposePollOptionComponent.Attachment?
+            if SparkNetwork.hasExtras {
+                quizAnswerAttachment = .init(media: self.quizAnswerMedia?.media, progress: self.quizAnswerMedia?.progress, alwaysDisplayAttachButton: true)
+            }
             
             var quizAnswerSectionHeight: CGFloat = 0.0
             quizAnswerSectionHeight += sectionSpacing

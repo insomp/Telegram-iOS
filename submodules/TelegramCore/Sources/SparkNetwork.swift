@@ -40,7 +40,7 @@ public enum SparkNetwork {
     }
     
     /// What Telegram's servers have and the one of this network does not: discussions, topics, colors, boosts,
-    /// messages to channels, links to folders and more. The screens do not offer them.
+    /// messages to channels, links to folders, checklists, pictures in polls and more. The screens do not offer them.
     public static var hasExtras: Bool {
         return false
     }
@@ -48,6 +48,20 @@ public enum SparkNetwork {
     // Channels have names of their own, which are not Spark Names. The server puts this in front of them, so that a
     // channel is never taken for the person of the same name, and links to it become https://domain/channel/name.
     private static let channelPrefix = "channel/"
+    
+    // Contacts that are passed on have the Spark Name, with its @, where Telegram has the phone number.
+    
+    /// What stands for a person in a contact that is passed on, or nil when they have no name.
+    public static func contactName(of user: TelegramUser) -> String? {
+        guard let name = user.usernames.first(where: { $0.isActive })?.username ?? user.username, !name.isEmpty else {
+            return nil
+        }
+        return "@" + name
+    }
+    
+    public static func isContactName(_ phoneNumber: String) -> Bool {
+        return phoneNumber.hasPrefix("@")
+    }
     
     /// What comes before the name of a channel where it is typed.
     public static var channelLinkPrefix: String {
