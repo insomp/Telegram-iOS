@@ -45,6 +45,9 @@ public enum SparkNetwork {
         return false
     }
     
+    /// Klipy, where the server finds GIFs, asks for these words in the search field.
+    public static let gifSearchPlaceholder = "Search KLIPY"
+    
     // Channels have names of their own, which are not Spark Names. The server puts this in front of them, so that a
     // channel is never taken for the person of the same name, and links to it become https://domain/channel/name.
     private static let channelPrefix = "channel/"

@@ -100,6 +100,7 @@ final class EmojiSearchSearchBarComponent: Component {
     let theme: PresentationTheme
     let forceNeedsVibrancy: Bool
     let strings: PresentationStrings
+    let placeholder: String
     let useOpaqueTheme: Bool
     let textInputState: TextInputState
     let categories: EmojiSearchCategories?
@@ -111,6 +112,7 @@ final class EmojiSearchSearchBarComponent: Component {
         theme: PresentationTheme,
         forceNeedsVibrancy: Bool,
         strings: PresentationStrings,
+        placeholder: String,
         useOpaqueTheme: Bool,
         textInputState: TextInputState,
         categories: EmojiSearchCategories?,
@@ -121,6 +123,7 @@ final class EmojiSearchSearchBarComponent: Component {
         self.theme = theme
         self.forceNeedsVibrancy = forceNeedsVibrancy
         self.strings = strings
+        self.placeholder = placeholder
         self.useOpaqueTheme = useOpaqueTheme
         self.textInputState = textInputState
         self.categories = categories
@@ -136,6 +139,9 @@ final class EmojiSearchSearchBarComponent: Component {
             return false
         }
         if lhs.strings !== rhs.strings {
+            return false
+        }
+        if lhs.placeholder != rhs.placeholder {
             return false
         }
         if lhs.useOpaqueTheme != rhs.useOpaqueTheme {
@@ -445,7 +451,7 @@ final class EmojiSearchSearchBarComponent: Component {
                         }
                         self.searchAccessibilityElement = element
                     }
-                    element.accessibilityLabel = component.strings.Common_Search
+                    element.accessibilityLabel = component.placeholder
                     element.accessibilityFrameInContainerSpace = textView.convert(textView.bounds, to: self)
                     elements.append(element)
                 }
@@ -757,7 +763,7 @@ final class EmojiSearchSearchBarComponent: Component {
             let textSize = self.textView.update(
                 transition: .immediate,
                 component: AnyComponent(Text(
-                    text: component.strings.Common_Search,
+                    text: component.placeholder,
                     font: Font.regular(17.0),
                     color: textColor
                 )),
@@ -767,7 +773,7 @@ final class EmojiSearchSearchBarComponent: Component {
             let _ = self.tintTextView.update(
                 transition: .immediate,
                 component: AnyComponent(Text(
-                    text: component.strings.Common_Search,
+                    text: component.placeholder,
                     font: Font.regular(17.0),
                     color: .black
                 )),

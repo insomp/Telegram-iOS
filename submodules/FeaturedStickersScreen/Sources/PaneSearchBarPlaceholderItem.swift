@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import AsyncDisplayKit
 import Display
+import TelegramCore
 import TelegramPresentationData
 import AppBundle
 
@@ -97,7 +98,7 @@ public final class PaneSearchBarPlaceholderNode: GridItemNode {
                 case .stickers:
                     placeholder = strings.Stickers_Search
                 case .gifs:
-                    placeholder = strings.Gif_Search
+                    placeholder = SparkNetwork.gifSearchPlaceholder
             }
             self.labelNode.attributedText = NSAttributedString(string: placeholder, font: Font.regular(17.0), textColor: theme.chat.inputMediaPanel.stickersSearchPlaceholderColor)
             self.accessibilityLabel = placeholder

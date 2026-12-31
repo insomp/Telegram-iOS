@@ -204,7 +204,7 @@ public final class PaneSearchContainerNode: ASDisplayNode, EntitySearchContainer
         let placeholder: String
         switch mode {
         case .gif:
-            placeholder = strings.Gif_Search
+            placeholder = SparkNetwork.gifSearchPlaceholder
         case .sticker, .trending:
             placeholder = strings.Stickers_Search
         }

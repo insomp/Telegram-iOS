@@ -509,6 +509,8 @@ public final class EmojiSearchHeaderView: UIView, UITextFieldDelegate {
                 theme: theme,
                 forceNeedsVibrancy: forceNeedsVibrancy,
                 strings: strings,
+                // GIFs name where they come from; the other fields keep the short text.
+                placeholder: text == SparkNetwork.gifSearchPlaceholder ? text : strings.Common_Search,
                 useOpaqueTheme: useOpaqueTheme,
                 textInputState: textInputState,
                 categories: searchCategories,
