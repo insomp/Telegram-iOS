@@ -234,10 +234,10 @@ private func twoStepVerificationUnlockSettingsControllerEntries(presentationData
                         entries.append(.passwordEntryInfo(presentationData.theme, text))
                 }
             }
-        case let .manage(_, emailSet, pendingEmail, _):
+        case let .manage(_, _, pendingEmail, _):
             entries.append(.changePassword(presentationData.theme, presentationData.strings.TwoStepAuth_ChangePassword))
             entries.append(.turnPasswordOff(presentationData.theme, presentationData.strings.TwoStepAuth_RemovePassword))
-            entries.append(.setupRecoveryEmail(presentationData.theme, emailSet ? presentationData.strings.TwoStepAuth_ChangeEmail : presentationData.strings.TwoStepAuth_SetupEmail))
+            // No row for a recovery email: this network has no mail.
             if let _ = pendingEmail {
                 entries.append(.pendingEmailConfirmInfo(presentationData.theme, presentationData.strings.TwoStepAuth_EmailSent))
                 entries.append(.pendingEmailOpenConfirm(presentationData.theme, presentationData.strings.TwoStepAuth_EnterEmailCode))

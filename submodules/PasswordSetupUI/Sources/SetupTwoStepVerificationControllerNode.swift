@@ -528,43 +528,47 @@ final class SetupTwoStepVerificationControllerNode: ViewControllerTracingNode {
                             strongSelf.present(textAlertController(sharedContext: strongSelf.context.sharedContext, title: nil, text: strongSelf.presentationData.strings.TwoStepAuth_SetupPasswordConfirmFailed, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), nil)
                         }
                     case let .enterHint(mode, password, hint):
-                        switch mode {
-                            case .create:
-                                state.data.state = .enterEmail(state: .create(password: password, hint: hint), email: "")
-                            case let .update(current, hasRecoveryEmail, hasSecureValues):
-                                state.data.activity = true
-                                strongSelf.actionDisposable.set((strongSelf.context.engine.auth.updateTwoStepVerificationPassword(currentPassword: current, updatedPassword: .password(password: password, hint: hint, email: nil))
-                                |> deliverOnMainQueue).start(next: { result in
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    strongSelf.updateState({ state in
-                                        var state = state
-                                        state.data.activity = false
-                                        switch result {
-                                            case let .password(password, pendingEmail):
-                                                if let pendingEmail = pendingEmail {
-                                                    strongSelf.stateUpdated(.awaitingEmailConfirmation(password: password, pattern: pendingEmail.pattern, codeLength: pendingEmail.codeLength), true)
-                                                } else {
-                                                    strongSelf.stateUpdated(.passwordSet(password: password, hasRecoveryEmail: hasRecoveryEmail, hasSecureValues: hasSecureValues), true)
-                                                }
-                                            case .none:
-                                                strongSelf.dismiss()
-                                        }
-                                        return state
-                                    }, transition: .animated(duration: 0.5, curve: .spring))
-                                }, error: { error in
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    strongSelf.present(textAlertController(sharedContext: strongSelf.context.sharedContext, title: nil, text: strongSelf.presentationData.strings.Login_UnknownError, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), nil)
-                                    strongSelf.updateState({ state in
-                                        var state = state
-                                        state.data.activity = false
-                                        return state
-                                    }, transition: .animated(duration: 0.5, curve: .spring))
-                                }))
+                        // No step for a recovery email: this network has no mail.
+                        var current: String?
+                        var hasRecoveryEmail = false
+                        var hasSecureValues = false
+                        if case let .update(currentValue, hasRecoveryEmailValue, hasSecureValuesValue) = mode {
+                            current = currentValue
+                            hasRecoveryEmail = hasRecoveryEmailValue
+                            hasSecureValues = hasSecureValuesValue
                         }
+                        state.data.activity = true
+                        strongSelf.actionDisposable.set((strongSelf.context.engine.auth.updateTwoStepVerificationPassword(currentPassword: current, updatedPassword: .password(password: password, hint: hint, email: nil))
+                        |> deliverOnMainQueue).start(next: { [hasRecoveryEmail, hasSecureValues] result in
+                            guard let strongSelf = self else {
+                                return
+                            }
+                            strongSelf.updateState({ state in
+                                var state = state
+                                state.data.activity = false
+                                switch result {
+                                    case let .password(password, pendingEmail):
+                                        if let pendingEmail = pendingEmail {
+                                            strongSelf.stateUpdated(.awaitingEmailConfirmation(password: password, pattern: pendingEmail.pattern, codeLength: pendingEmail.codeLength), true)
+                                        } else {
+                                            strongSelf.stateUpdated(.passwordSet(password: password, hasRecoveryEmail: hasRecoveryEmail, hasSecureValues: hasSecureValues), true)
+                                        }
+                                    case .none:
+                                        strongSelf.dismiss()
+                                }
+                                return state
+                            }, transition: .animated(duration: 0.5, curve: .spring))
+                        }, error: { error in
+                            guard let strongSelf = self else {
+                                return
+                            }
+                            strongSelf.present(textAlertController(sharedContext: strongSelf.context.sharedContext, title: nil, text: strongSelf.presentationData.strings.Login_UnknownError, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), nil)
+                            strongSelf.updateState({ state in
+                                var state = state
+                                state.data.activity = false
+                                return state
+                            }, transition: .animated(duration: 0.5, curve: .spring))
+                        }))
                     case let .enterEmail(enterState, email):
                         state.data.activity = true
                         switch enterState {

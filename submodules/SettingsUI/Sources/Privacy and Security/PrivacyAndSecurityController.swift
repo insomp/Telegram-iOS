@@ -139,7 +139,7 @@ private enum PrivacyAndSecurityEntry: ItemListNodeEntry {
     /// The server of this network does not keep the other settings. A row for them would look as if it had an effect.
     var isSupportedByServer: Bool {
         switch self {
-        case .blockedPeers, .passcode, .messageAutoremoveTimeout, .messageAutoremoveInfo, .privacyHeader, .lastSeenPrivacy, .profilePhotoPrivacy, .bioPrivacy, .forwardPrivacy, .voiceCallPrivacy, .groupPrivacy, .groupPrivacyFooter, .accountHeader, .accountTimeout, .openLinksIn:
+        case .blockedPeers, .passcode, .twoStepVerification, .messageAutoremoveTimeout, .messageAutoremoveInfo, .privacyHeader, .lastSeenPrivacy, .profilePhotoPrivacy, .bioPrivacy, .forwardPrivacy, .voiceCallPrivacy, .groupPrivacy, .groupPrivacyFooter, .accountHeader, .accountTimeout, .openLinksIn:
             return true
         default:
             return false

@@ -984,7 +984,7 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
                                     case .invalidPassword:
                                         text = strongSelf.presentationData.strings.LoginPassword_InvalidPasswordError
                                     case .generic:
-                                        text = strongSelf.presentationData.strings.Login_UnknownError
+                                        text = strongSelf.presentationData.strings.SparkLogin_ErrorExpired
                                 }
                                 
                                 controller.present(textAlertController(sharedContext: strongSelf.sharedContext, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
@@ -996,64 +996,46 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
             }
         }
         controller.forgot = { [weak self, weak controller] in
-            if let strongSelf = self, let strongController = controller {
-                strongController.inProgress = true
-                strongSelf.actionDisposable.set((strongSelf.engine.auth.requestTwoStepVerificationPasswordRecoveryCode()
-                |> deliverOnMainQueue).startStrict(next: { pattern in
-                    if let strongSelf = self, let strongController = controller {
-                        strongController.inProgress = false
-
-                        let _ = (strongSelf.engine.auth.state()
-                        |> take(1)
-                        |> deliverOnMainQueue).startStandalone(next: { state in
-                            guard let strongSelf = self else {
-                                return
-                            }
-                            if case let .unauthorized(state) = state, case let .passwordEntry(hint, number, code, _, syncContacts) = state.contents {
-                                let _ = strongSelf.engine.auth.setState(state: UnauthorizedAccountState(isTestingEnvironment: strongSelf.account.testingEnvironment, masterDatacenterId: strongSelf.account.masterDatacenterId, contents: .passwordRecovery(hint: hint, number: number, code: code, emailPattern: pattern, syncContacts: syncContacts))).startStandalone()
-                            }
-                        })
-                    }
-                }, error: { error in
-                    guard let strongController = controller else {
+            guard let self, let controller else {
+                return
+            }
+            let strings = self.presentationData.strings
+            controller.present(textAlertController(sharedContext: self.sharedContext, title: strings.TwoStepAuth_RecoveryUnavailableResetTitle, text: strings.TwoStepAuth_RecoveryUnavailableResetText, actions: [
+                TextAlertAction(type: .genericAction, title: strings.Common_Cancel, action: {}),
+                TextAlertAction(type: .destructiveAction, title: strings.TwoStepAuth_RecoveryUnavailableResetAction, action: { [weak self, weak controller] in
+                    guard let self, let controller else {
                         return
                     }
-
-                    strongController.inProgress = false
-
-                    strongController.present(textAlertController(sharedContext: strongSelf.sharedContext, title: nil, text: strongSelf.presentationData.strings.TwoStepAuth_RecoveryUnavailable, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                    strongController.didForgotWithNoRecovery = true
-                }))
-            }
-        }
-        controller.reset = { [weak self, weak controller] in
-            if let strongSelf = self, let strongController = controller {
-                strongController.present(textAlertController(sharedContext: strongSelf.sharedContext, title: nil, text: suggestReset ? strongSelf.presentationData.strings.TwoStepAuth_RecoveryFailed : strongSelf.presentationData.strings.TwoStepAuth_RecoveryUnavailable, actions: [
-                    TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {}),
-                    TextAlertAction(type: .destructiveAction, title: strongSelf.presentationData.strings.Login_ResetAccountProtected_Reset, action: {
-                        if let strongSelf = self, let strongController = controller {
-                            strongController.inProgress = true
-                            strongSelf.actionDisposable.set((performAccountReset(account: strongSelf.account)
-                            |> deliverOnMainQueue).startStrict(next: {
-                                if let strongController = controller {
-                                    strongController.inProgress = false
-                                }
-                            }, error: { error in
-                                if let strongSelf = self, let strongController = controller {
-                                    strongController.inProgress = false
-                                    let text: String
-                                    switch error {
-                                        case .generic:
-                                            text = strongSelf.presentationData.strings.Login_UnknownError
-                                        case .limitExceeded:
-                                            text = strongSelf.presentationData.strings.Login_ResetAccountProtected_LimitExceeded
-                                    }
-                                    strongController.present(textAlertController(sharedContext: strongSelf.sharedContext, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                                }
-                            }))
+                    controller.inProgress = true
+                    self.actionDisposable.set((removeForgottenPassword(account: self.account)
+                    |> deliverOnMainQueue).startStrict(next: { [weak self, weak controller] result in
+                        guard let self, let controller else {
+                            return
                         }
-                    })]), in: .window(.root))
-            }
+                        controller.inProgress = false
+                        
+                        let text: String
+                        switch result {
+                        case .done:
+                            // It has gone already, and the signature is all that is needed.
+                            self.returnToSparkName()
+                            return
+                        case let .waitingForReset(timestamp):
+                            text = strings.SparkLogin_PasswordGoes(timeIntervalString(strings: strings, value: max(1, timestamp - Int32(Date().timeIntervalSince1970)))).string
+                        case .declined:
+                            text = strings.Login_UnknownError
+                        case let .error(reason):
+                            switch reason {
+                            case .limitExceeded:
+                                text = strings.LoginPassword_FloodError
+                            case .generic:
+                                text = strings.SparkLogin_ErrorExpired
+                            }
+                        }
+                        controller.present(textAlertController(sharedContext: self.sharedContext, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})]), in: .window(.root))
+                    }))
+                })
+            ]), in: .window(.root))
         }
         controller.updateData(hint: hint, suggestReset: suggestReset)
         return controller

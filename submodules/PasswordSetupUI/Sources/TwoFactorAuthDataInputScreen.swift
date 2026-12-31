@@ -421,7 +421,7 @@ public final class TwoFactorDataInputScreen: ViewController {
                 if let recovery = recovery {
                     strongSelf.performRecovery(recovery: recovery, password: password, hint: value)
                 } else {
-                    strongSelf.push(TwoFactorDataInputScreen(sharedContext: strongSelf.sharedContext, engine: strongSelf.engine, mode: .emailAddress(password: password, hint: value, doneText: doneText), stateUpdated: strongSelf.stateUpdated, presentation: strongSelf.navigationPresentation))
+                    strongSelf.setPassword(password, hint: value, doneText: doneText)
                 }
             case .rememberPassword:
                 guard case let .authorized(engine) = strongSelf.engine else {
@@ -492,53 +492,7 @@ public final class TwoFactorDataInputScreen: ViewController {
                         guard let strongSelf = self else {
                             return
                         }
-                        let statusController = OverlayStatusController(theme: strongSelf.presentationData.theme, type: .loading(cancelled: nil))
-                        strongSelf.present(statusController, in: .window(.root))
-                        
-                        let _ = (strongSelf.engine.auth.updateTwoStepVerificationPassword(currentPassword: "", updatedPassword: .password(password: password, hint: hint, email: nil))
-                        |> deliverOnMainQueue).start(next: { [weak statusController] result in
-                            statusController?.dismiss()
-                            
-                            guard let strongSelf = self else {
-                                return
-                            }
-                            
-                            switch result {
-                            case .none:
-                                break
-                            case .password:
-                                guard let navigationController = strongSelf.navigationController as? NavigationController else {
-                                    return
-                                }
-                                var controllers = navigationController.viewControllers.filter { controller in
-                                    if controller is TwoFactorAuthSplashScreen {
-                                        return false
-                                    }
-                                    if controller is TwoFactorDataInputScreen {
-                                        return false
-                                    }
-                                    return true
-                                }
-                                controllers.append(TwoFactorAuthSplashScreen(sharedContext: strongSelf.sharedContext, engine: strongSelf.engine, mode: .done(doneText: doneText)))
-                                navigationController.setViewControllers(controllers, animated: true)
-                            }
-                        }, error: { [weak statusController] error in
-                            statusController?.dismiss()
-                            
-                            guard let strongSelf = self else {
-                                return
-                            }
-                            
-                            let presentationData = strongSelf.presentationData
-                            let alertText: String
-                            switch error {
-                            case .generic:
-                                alertText = presentationData.strings.Login_UnknownError
-                            case .invalidEmail:
-                                alertText = presentationData.strings.TwoStepAuth_EmailInvalid
-                            }
-                            strongSelf.present(textAlertController(sharedContext: strongSelf.sharedContext, title: nil, text: alertText, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                        })
+                        strongSelf.setPassword(password, hint: hint, doneText: doneText)
                     }),
                     TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {})
                 ]), in: .window(.root))
@@ -546,7 +500,7 @@ public final class TwoFactorDataInputScreen: ViewController {
                 if let recovery = recovery {
                     strongSelf.performRecovery(recovery: recovery, password: password, hint: "")
                 } else {
-                    strongSelf.push(TwoFactorDataInputScreen(sharedContext: strongSelf.sharedContext, engine: strongSelf.engine, mode: .emailAddress(password: password, hint: "", doneText: doneText), stateUpdated: strongSelf.stateUpdated, presentation: strongSelf.navigationPresentation))
+                    strongSelf.setPassword(password, hint: "", doneText: doneText)
                 }
             case let .passwordRecovery(recovery, _):
                 strongSelf.present(textAlertController(sharedContext: strongSelf.sharedContext, title: strongSelf.presentationData.strings.TwoFactorSetup_PasswordRecovery_SkipAlertTitle, text: strongSelf.presentationData.strings.TwoFactorSetup_PasswordRecovery_SkipAlertText, actions: [
@@ -842,6 +796,58 @@ public final class TwoFactorDataInputScreen: ViewController {
         (self.displayNode as! TwoFactorDataInputScreenNode).containerLayoutUpdated(layout: layout, navigationHeight: self.navigationLayout(layout: layout).navigationFrame.maxY, transition: transition)
     }
 
+    /// Finishes the setup. This network has no mail, so there is no step for a recovery email.
+    private func setPassword(_ password: String, hint: String, doneText: String) {
+        self.view.endEditing(true)
+        let statusController = OverlayStatusController(theme: self.presentationData.theme, type: .loading(cancelled: nil))
+        self.present(statusController, in: .window(.root))
+        
+        let _ = (self.engine.auth.updateTwoStepVerificationPassword(currentPassword: "", updatedPassword: .password(password: password, hint: hint, email: nil))
+        |> deliverOnMainQueue).start(next: { [weak self, weak statusController] result in
+            statusController?.dismiss()
+        
+            guard let strongSelf = self else {
+                return
+            }
+        
+            switch result {
+            case .none:
+                break
+            case .password:
+                guard let navigationController = strongSelf.navigationController as? NavigationController else {
+                    return
+                }
+                var controllers = navigationController.viewControllers.filter { controller in
+                    if controller is TwoFactorAuthSplashScreen {
+                        return false
+                    }
+                    if controller is TwoFactorDataInputScreen {
+                        return false
+                    }
+                    return true
+                }
+                controllers.append(TwoFactorAuthSplashScreen(sharedContext: strongSelf.sharedContext, engine: strongSelf.engine, mode: .done(doneText: doneText)))
+                navigationController.setViewControllers(controllers, animated: true)
+            }
+        }, error: { [weak self, weak statusController] error in
+            statusController?.dismiss()
+        
+            guard let strongSelf = self else {
+                return
+            }
+        
+            let presentationData = strongSelf.presentationData
+            let alertText: String
+            switch error {
+            case .generic:
+                alertText = presentationData.strings.Login_UnknownError
+            case .invalidEmail:
+                alertText = presentationData.strings.TwoStepAuth_EmailInvalid
+            }
+            strongSelf.present(textAlertController(sharedContext: strongSelf.sharedContext, title: nil, text: alertText, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))
+        })
+    }
+    
     private func performRecovery(recovery: TwoFactorDataInputMode.Recovery, password: String, hint: String) {
         let statusController = OverlayStatusController(theme: self.presentationData.theme, type: .loading(cancelled: nil))
         self.present(statusController, in: .window(.root))

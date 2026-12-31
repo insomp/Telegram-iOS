@@ -1369,7 +1369,7 @@
 "PrivacySettings.TwoStepAuth" = "Two-Step Verification";
 "TwoStepAuth.Title" = "Two-Step Verification";
 "TwoStepAuth.SetPassword" = "Set Additional Password";
-"TwoStepAuth.SetPasswordHelp" = "You can set a password that will be required when you log in on a new device in addition to the code you get in the SMS.";
+"TwoStepAuth.SetPasswordHelp" = "You can set a password that will be required when you log in on a new device in addition to the signature of your Spark Name.";
 "TwoStepAuth.SetupPasswordTitle" = "Your Password";
 
 "TwoStepAuth.SetupHintTitle" = "Password Hint";
@@ -5049,7 +5049,7 @@ Sorry for the inconvenience.";
 "Conversation.SwipeToReplyHintText" = "Swipe left on any message to reply to it.";
 
 "TwoFactorSetup.Intro.Title" = "Additional Password";
-"TwoFactorSetup.Intro.Text" = "You can set a password that will be\nrequired when you log in on a new device in addition to the code you get via SMS.";
+"TwoFactorSetup.Intro.Text" = "You can set a password that will be\nrequired when you log in on a new device in addition to the signature of your Spark Name.";
 "TwoFactorSetup.Intro.Action" = "Set Additional Password";
 
 "TwoFactorSetup.Password.Title" = "Create Password";
@@ -5080,7 +5080,7 @@ Sorry for the inconvenience.";
 "TwoFactorSetup.Hint.SkipAction" = "Skip setting hint";
 
 "TwoFactorSetup.Done.Title" = "Password Set!";
-"TwoFactorSetup.Done.Text" = "This password will be required when you log in on a new device in addition to the code you get via SMS.";
+"TwoFactorSetup.Done.Text" = "This password will be required when you log in on a new device in addition to the signature of your Spark Name.";
 "TwoFactorSetup.Done.Action" = "Return to Settings";
 
 "AutoNightTheme.System" = "System";
@@ -6820,7 +6820,7 @@ Sorry for the inconvenience.";
 "TwoFactorSetup.PasswordRecovery.SkipAlertAction" = "Skip";
 
 "TwoStepAuth.RecoveryUnavailableResetTitle" = "Reset Password";
-"TwoStepAuth.RecoveryUnavailableResetText" = "Since you didn’t provide a recovery email when setting up your password, your remaining options are either to remember your password or wait 7 days until your password is reset.";
+"TwoStepAuth.RecoveryUnavailableResetText" = "If you cannot remember your password, it can be removed after 7 days. Your other devices are told, and can cancel it.";
 "TwoStepAuth.RecoveryEmailResetText" = "If you don't have access to your recovery email, your remaining options are either to remember your password or wait 7 days until your password resets.";
 "TwoStepAuth.RecoveryUnavailableResetAction" = "Reset";
 "TwoStepAuth.ResetPendingText" = "You can reset your password in %@.";
@@ -6830,7 +6830,7 @@ Sorry for the inconvenience.";
 "TwoStepAuth.RecoveryEmailResetNoAccess" = "Can’t access your email?";
 
 "TwoFactorSetup.ResetDone.Title" = "New Password Set!";
-"TwoFactorSetup.ResetDone.Text" = "This password will be required when you log in on a new device in addition to the code you get via SMS.";
+"TwoFactorSetup.ResetDone.Text" = "This password will be required when you log in on a new device in addition to the signature of your Spark Name.";
 "TwoFactorSetup.ResetDone.Action" = "Continue";
 
 "TwoFactorSetup.ResetDone.TitleNoPassword" = "Password Removed";
@@ -17793,6 +17793,7 @@ Error: %8$@";
 "SparkLogin.ErrorSignatureFormat" = "This is not a complete signature. It has 260 characters: digits and the letters a to f.";
 "SparkLogin.ErrorClosed" = "This server is not open to new accounts.";
 "SparkLogin.ErrorExpired" = "The code has expired. Go back and start again.";
+"SparkLogin.PasswordGoes" = "Your password will be removed in %@. After that, sign in again with your Spark Name.";
 "SparkLogin.ErrorServer" = "The server gave no usable answer (%@). Please try again.";
 
 "SparkChannel.Help" = "With a public link, everybody on this network can find, read and join your channel.\n\nYou can use a-z, 0-9, hyphens and dots, at least 3 characters. If the name is somebody's Spark Name, only that person can use it.";
