@@ -48,9 +48,11 @@ public enum SparkNetwork {
     /// Klipy, where the server finds GIFs, asks for these words in the search field.
     public static let gifSearchPlaceholder = "Search KLIPY"
     
-    // Channels have names of their own, which are not Spark Names. The server puts this in front of them, so that a
-    // channel is never taken for the person of the same name, and links to it become https://domain/channel/name.
+    // Channels and groups have names of their own, which are not Spark Names. The server puts one of these in front of
+    // them, so that they are never taken for the person of the same name, and links become https://domain/channel/name
+    // and https://domain/group/name.
     private static let channelPrefix = "channel/"
+    private static let groupPrefix = "group/"
     
     // Contacts that are passed on have the Spark Name, with its @, where Telegram has the phone number.
     
@@ -66,24 +68,29 @@ public enum SparkNetwork {
         return phoneNumber.hasPrefix("@")
     }
     
-    /// What comes before the name of a channel where it is typed.
-    public static var channelLinkPrefix: String {
-        return "\(domain)/\(channelPrefix)"
+    /// What comes before the name of a channel, or group, where it is typed.
+    public static func channelLinkPrefix(isGroup: Bool) -> String {
+        return "\(domain)/\(isGroup ? groupPrefix : channelPrefix)"
     }
     
-    /// Whether an address name is that of a channel.
+    private static func prefix(of addressName: String) -> String? {
+        let name = addressName.lowercased()
+        return [channelPrefix, groupPrefix].first(where: { name.hasPrefix($0) })
+    }
+    
+    /// Whether an address name is that of a channel or a group.
     public static func isChannelName(_ addressName: String) -> Bool {
-        return addressName.lowercased().hasPrefix(channelPrefix)
+        return prefix(of: addressName) != nil
     }
     
-    /// The name of a channel as people type it.
+    /// The name of a channel or group as people type it.
     public static func shortChannelName(_ addressName: String) -> String {
-        return isChannelName(addressName) ? String(addressName.dropFirst(channelPrefix.count)) : addressName
+        return String(addressName.dropFirst(prefix(of: addressName)?.count ?? 0))
     }
     
-    /// The address name of the channel that has this name.
-    public static func fullChannelName(_ name: String) -> String {
-        return isChannelName(name) ? name : channelPrefix + name
+    /// The address name of the channel, or group, that has this name.
+    public static func fullChannelName(_ name: String, isGroup: Bool) -> String {
+        return isChannelName(name) ? name : (isGroup ? groupPrefix : channelPrefix) + name
     }
     
     /// How an address name is shown: with an @ if it is a person's.
@@ -91,12 +98,12 @@ public enum SparkNetwork {
         return isChannelName(addressName) ? addressName : "@" + addressName
     }
     
-    /// Puts the two parts of a link's path that name a channel together.
+    /// Puts the two parts of a link's path that name a channel or group together.
     public static func joinChannelName(_ pathComponents: [String]) -> [String] {
-        guard pathComponents.count >= 2, pathComponents[0].lowercased() + "/" == channelPrefix else {
+        guard pathComponents.count >= 2, let prefix = prefix(of: pathComponents[0] + "/") else {
             return pathComponents
         }
-        return [channelPrefix + pathComponents[1]] + pathComponents.dropFirst(2)
+        return [prefix + pathComponents[1]] + pathComponents.dropFirst(2)
     }
     
     /// The name in what somebody typed, without the @, or nil when it cannot be a Spark Name:

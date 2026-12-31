@@ -52,6 +52,10 @@ final class TmeLinkParsingTests: XCTestCase {
         }
         XCTAssertEqual(postName, "channel/news")
         XCTAssertEqual(messageId, 12)
+        guard case let .peer(.name(groupName), nil)? = parseInternalUrl(context: nil, query: "group/gardeners") else {
+            return XCTFail("not a group")
+        }
+        XCTAssertEqual(groupName, "group/gardeners")
     }
 
     func testPublicMessageLinkWithOverflowingTimestampHasNoTimecode() {

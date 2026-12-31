@@ -106,7 +106,7 @@ private enum ChannelVisibilityEntry: ItemListNodeEntry {
     case publicLinkHeader(PresentationTheme, String)
     case publicLinkAvailability(PresentationTheme, String, Bool)
     case linksLimitInfo(PresentationTheme, String, Int32, Int32, Int32, Bool)
-    case editablePublicLink(PresentationTheme, PresentationStrings, String, String)
+    case editablePublicLink(PresentationTheme, PresentationStrings, Bool, String, String)
     case privateLinkHeader(PresentationTheme, String)
     case privateLink(PresentationTheme, ExportedInvitation?, [EnginePeer], Int32, Bool)
     case privateLinkInfo(PresentationTheme, String)
@@ -292,8 +292,8 @@ private enum ChannelVisibilityEntry: ItemListNodeEntry {
                 } else {
                     return false
                 }
-            case let .editablePublicLink(lhsTheme, lhsStrings, lhsPlaceholder, lhsCurrentText):
-                if case let .editablePublicLink(rhsTheme, rhsStrings, rhsPlaceholder, rhsCurrentText) = rhs, lhsTheme === rhsTheme, lhsStrings === rhsStrings, lhsPlaceholder == rhsPlaceholder, lhsCurrentText == rhsCurrentText {
+            case let .editablePublicLink(lhsTheme, lhsStrings, lhsIsGroup, lhsPlaceholder, lhsCurrentText):
+                if case let .editablePublicLink(rhsTheme, rhsStrings, rhsIsGroup, rhsPlaceholder, rhsCurrentText) = rhs, lhsTheme === rhsTheme, lhsStrings === rhsStrings, lhsIsGroup == rhsIsGroup, lhsPlaceholder == rhsPlaceholder, lhsCurrentText == rhsCurrentText {
                     return true
                 } else {
                     return false
@@ -658,8 +658,8 @@ private enum ChannelVisibilityEntry: ItemListNodeEntry {
                     }
                 }, openCallAction: {
                 })
-            case let .editablePublicLink(theme, _, placeholder, currentText):
-                return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: SparkNetwork.channelLinkPrefix, textColor: theme.list.itemPrimaryTextColor), text: currentText, placeholder: placeholder, type: .regular(capitalization: false, autocorrection: false), clearType: .always, tag: ChannelVisibilityEntryTag.publicLink, sectionId: self.section, textUpdated: { updatedText in
+            case let .editablePublicLink(theme, _, isGroup, placeholder, currentText):
+                return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: SparkNetwork.channelLinkPrefix(isGroup: isGroup), textColor: theme.list.itemPrimaryTextColor), text: currentText, placeholder: placeholder, type: .regular(capitalization: false, autocorrection: false), clearType: .always, tag: ChannelVisibilityEntryTag.publicLink, sectionId: self.section, textUpdated: { updatedText in
                     arguments.updatePublicLinkText(currentText, updatedText)
                 }, updatedFocus: { focus in
                     if focus {
@@ -1042,7 +1042,7 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
         } else {
             switch selectedType {
                 case .publicChannel:
-                    entries.append(.editablePublicLink(presentationData.theme, presentationData.strings, presentationData.strings.Group_PublicLink_Placeholder, currentUsername))
+                    entries.append(.editablePublicLink(presentationData.theme, presentationData.strings, isGroup, presentationData.strings.Group_PublicLink_Placeholder, currentUsername))
                     if let status = state.addressNameValidationStatus {
                         let text: String
                         switch status {
@@ -1099,9 +1099,9 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
                     }
                     if isGroup {
                         if let cachedChannelData = view.cachedData as? CachedChannelData, cachedChannelData.peerGeoLocation != nil {
-                            entries.append(.publicLinkInfo(presentationData.theme, presentationData.strings.Group_PublicLink_Info))
+                            entries.append(.publicLinkInfo(presentationData.theme, presentationData.strings.SparkGroup_Help))
                         } else {
-                            entries.append(.publicLinkInfo(presentationData.theme, presentationData.strings.Group_Username_CreatePublicLinkHelp))
+                            entries.append(.publicLinkInfo(presentationData.theme, presentationData.strings.SparkGroup_Help))
                         }
                     } else {
                         entries.append(.publicLinkInfo(presentationData.theme, presentationData.strings.SparkChannel_Help))
@@ -1179,13 +1179,13 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
                 approveMembersInfo += " " + presentationData.strings.Group_Setup_ApproveNewMembersManagedBy("[@\(guardBotUsername)](guardbot)").string
             }
             
-            if !SparkNetwork.hasExtras || (!isGroup && selectedType == .publicChannel) {
+            if !isGroup && selectedType == .publicChannel {
             } else {
                 entries.append(.approveMembers(presentationData.theme, approveMembersTitle, approveMembers))
                 entries.append(.approveMembersInfo(presentationData.theme, approveMembersInfo, guardBotId))
             }
             
-            if SparkNetwork.hasExtras {
+            do {
                 entries.append(.forwardingHeader(presentationData.theme, isGroup ? presentationData.strings.Group_Setup_ForwardingGroupTitle.uppercased() : presentationData.strings.Group_Setup_ForwardingChannelTitle.uppercased()))
                 entries.append(.forwardingDisabled(presentationData.theme, presentationData.strings.Group_Setup_ForwardingDisabled, !forwardingEnabled))
                 entries.append(.forwardingInfo(presentationData.theme, forwardingEnabled ? (isGroup ? presentationData.strings.Group_Setup_ForwardingGroupInfo : presentationData.strings.Group_Setup_ForwardingChannelInfo) : (isGroup ? presentationData.strings.Group_Setup_ForwardingGroupInfoDisabled : presentationData.strings.Group_Setup_ForwardingChannelInfoDisabled)))
@@ -1269,7 +1269,7 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
                     
                     switch selectedType {
                         case .publicChannel:
-                            entries.append(.editablePublicLink(presentationData.theme, presentationData.strings, "", currentUsername))
+                            entries.append(.editablePublicLink(presentationData.theme, presentationData.strings, true, "", currentUsername))
                             if let status = state.addressNameValidationStatus {
                                 let text: String
                                 switch status {
@@ -1313,7 +1313,7 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
                                 entries.append(.publicLinkStatus(presentationData.theme, text, status, currentUsername))
                             }
                             
-                            entries.append(.publicLinkInfo(presentationData.theme, presentationData.strings.Group_Username_CreatePublicLinkHelp))
+                            entries.append(.publicLinkInfo(presentationData.theme, presentationData.strings.SparkGroup_Help))
                         case .privateChannel:
                             let invite = (view.cachedData as? CachedGroupData)?.exportedInvitation
                             entries.append(.privateLinkHeader(presentationData.theme, presentationData.strings.InviteLink_InviteLink.uppercased()))

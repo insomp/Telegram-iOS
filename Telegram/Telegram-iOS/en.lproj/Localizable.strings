@@ -17796,9 +17796,10 @@ Error: %8$@";
 "SparkLogin.ErrorServer" = "The server gave no usable answer (%@). Please try again.";
 
 "SparkChannel.Help" = "With a public link, everybody on this network can find, read and join your channel.\n\nYou can use a-z, 0-9, hyphens and dots, at least 3 characters. If the name is somebody's Spark Name, only that person can use it.";
-"SparkChannel.TooShort" = "Channel names must have at least 3 characters.";
+"SparkGroup.Help" = "With a public link, everybody on this network can find, read and join your group.\n\nYou can use a-z, 0-9, hyphens and dots, at least 3 characters. If the name is somebody's Spark Name, only that person can use it.";
+"SparkChannel.TooShort" = "Names must have at least 3 characters.";
 "SparkChannel.Invalid" = "Use only a-z, 0-9, hyphens and dots, at most 32 characters with at least one letter, and start and end with a letter or number.";
-"SparkChannel.IsSparkName" = "This is somebody's Spark Name. Only they can use it for a channel.";
+"SparkChannel.IsSparkName" = "This is somebody's Spark Name. Only they can use it here.";
 "SparkChannel.TryAgain" = "The name cannot be checked right now. Please try again in a minute.";
 
 "SparkContact.Title" = "Find by Spark Name";

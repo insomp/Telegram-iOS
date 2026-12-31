@@ -207,8 +207,12 @@ func _internal_updateAddressName(account: Account, domain: AddressNameDomain, na
                             return account.postbox.transaction { transaction -> Void in
                                 if case .boolTrue = result {
                                     if let peer = transaction.getPeer(peerId) as? TelegramChannel {
-                                        var updatedPeer = peer.withUpdatedAddressName(name.flatMap(SparkNetwork.fullChannelName))
-                                        if name != nil, let defaultBannedRights = updatedPeer.defaultBannedRights {
+                                        var isGroup = false
+                                        if case .group = peer.info {
+                                            isGroup = true
+                                        }
+                                        var updatedPeer = peer.withUpdatedAddressName(name.flatMap { SparkNetwork.fullChannelName($0, isGroup: isGroup) })
+                                        if name != nil, isGroup, let defaultBannedRights = updatedPeer.defaultBannedRights {
                                             updatedPeer = updatedPeer.withUpdatedDefaultBannedRights(TelegramChatBannedRights(flags: defaultBannedRights.flags.union([.banPinMessages, .banChangeInfo]), untilDate: Int32.max))
                                         }
                                         updatePeersCustom(transaction: transaction, peers: [updatedPeer], update: { _, updated in
