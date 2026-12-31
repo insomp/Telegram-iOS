@@ -309,8 +309,10 @@ private func chatListFilterPresetListControllerEntries(presentationData: Present
         }
     }
     
-    entries.append(.displayTags(effectiveDisplayTags))
-    entries.append(.displayTagsFooter)
+    if SparkNetwork.hasExtras {
+        entries.append(.displayTags(effectiveDisplayTags))
+        entries.append(.displayTagsFooter)
+    }
     
     return entries
 }

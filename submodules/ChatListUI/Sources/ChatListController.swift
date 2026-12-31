@@ -1052,7 +1052,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                                             items.append(self.showUnreadContextMenuItem(id: filterEntry.id))
                                         }
                                         
-                                        if !data.includePeers.peers.isEmpty && data.categories.isEmpty && !data.excludeRead && !data.excludeMuted && !data.excludeArchived && data.excludePeers.isEmpty {
+                                        if SparkNetwork.hasExtras && !data.includePeers.peers.isEmpty && data.categories.isEmpty && !data.excludeRead && !data.excludeMuted && !data.excludeArchived && data.excludePeers.isEmpty {
                                             items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.ChatList_ContextMenuShare, textColor: .primary, badge: nil, icon: { theme in
                                                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Link"), color: theme.contextMenu.primaryColor)
                                             }, action: { [weak self] c, f in

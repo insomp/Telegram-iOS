@@ -8,6 +8,7 @@ import PresentationDataUtils
 import UndoUI
 import OldChannelsController
 import PeerAllowedReactionsScreen
+import PeerInfoUI
 import StatisticsUI
 import PremiumUI
 import ProfileModel
@@ -68,6 +69,11 @@ final class ProfileChannelHandler: ProfileActionHandler {
         let environment = self.environment
         let context = environment.context
         guard let peerId = environment.data?.peer?.id else {
+            return
+        }
+        // The other screen is for custom emoji and boosts.
+        guard SparkNetwork.hasExtras else {
+            environment.push(peerAllowedReactionListController(context: context, updatedPresentationData: environment.updatedPresentationData, peerId: peerId))
             return
         }
         let subscription = Promise<PeerAllowedReactionsScreen.Content>()

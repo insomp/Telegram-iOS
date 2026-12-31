@@ -1253,7 +1253,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                     }))
                 }
                 
-                if SparkNetwork.hasExtras && channel.hasPermission(.changeInfo) {
+                if channel.hasPermission(.changeInfo) {
                     let label: String
                     if let cachedData = data.cachedData as? CachedChannelData, case let .known(reactionSettings) = cachedData.reactionSettings {
                         switch reactionSettings.allowedReactions {
@@ -1535,7 +1535,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                             }))
                         }
                         
-                        if SparkNetwork.hasExtras && (isCreator || (channel.adminRights?.rights.contains(.canChangeInfo) == true)) {
+                        if isCreator || (channel.adminRights?.rights.contains(.canChangeInfo) == true) {
                             let label: String
                             if let cachedData = data.cachedData as? CachedChannelData, case let .known(reactionSettings) = cachedData.reactionSettings {
                                 switch reactionSettings.allowedReactions {
@@ -1554,7 +1554,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                             }))
                         }
                     } else {
-                        if SparkNetwork.hasExtras && (isCreator || (channel.adminRights?.rights.contains(.canChangeInfo) == true)) {
+                        if isCreator || (channel.adminRights?.rights.contains(.canChangeInfo) == true) {
                             let label: String
                             if let cachedData = data.cachedData as? CachedChannelData, case let .known(reactionSettings) = cachedData.reactionSettings {
                                 switch reactionSettings.allowedReactions {

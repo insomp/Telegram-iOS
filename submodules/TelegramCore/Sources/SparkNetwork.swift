@@ -39,8 +39,8 @@ public enum SparkNetwork {
         }
     }
     
-    /// What Telegram's servers have and the one of this network does not: discussions, reactions, topics, colors, boosts,
-    /// messages to channels and more. The screens do not offer them.
+    /// What Telegram's servers have and the one of this network does not: discussions, topics, colors, boosts,
+    /// messages to channels, links to folders and more. The screens do not offer them.
     public static var hasExtras: Bool {
         return false
     }
