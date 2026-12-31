@@ -17794,6 +17794,7 @@ Error: %8$@";
 "SparkLogin.ErrorClosed" = "This server is not open to new accounts.";
 "SparkLogin.ErrorExpired" = "The code has expired. Go back and start again.";
 "SparkLogin.PasswordGoes" = "Your password will be removed in %@. After that, sign in again with your Spark Name.";
+"SparkLogin.ErrorBanned" = "This account has been banned.";
 "SparkLogin.ErrorServer" = "The server gave no usable answer (%@). Please try again.";
 
 "SparkChannel.Help" = "With a public link, everybody on this network can find, read and join your channel.\n\nYou can use a-z, 0-9, hyphens and dots, at least 3 characters. If the name is somebody's Spark Name, only that person can use it.";

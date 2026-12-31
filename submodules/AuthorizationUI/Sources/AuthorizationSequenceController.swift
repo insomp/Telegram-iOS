@@ -1314,6 +1314,8 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
                         text = strings.SparkLogin_ErrorNameInvalid
                     case "SPARK_NAME_NOT_FOUND":
                         text = strings.SparkLogin_ErrorNameNotFound
+                    case "SPARK_BANNED":
+                        text = strings.SparkLogin_ErrorBanned
                     case "SPARK_LOOKUP_FAILED":
                         text = strings.SparkLogin_ErrorLookup
                     default:
@@ -1383,6 +1385,9 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
                 controller.showError(strings.SparkLogin_ErrorSignature)
             case .limitExceeded:
                 controller.showError(strings.Login_CodeFloodError)
+            case .banned:
+                controller.stopPolling()
+                controller.showError(strings.SparkLogin_ErrorBanned)
             case .registrationClosed:
                 controller.stopPolling()
                 controller.showError(strings.SparkLogin_ErrorClosed)

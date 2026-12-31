@@ -11,6 +11,7 @@ public enum SparkSignInError: Equatable {
     case limitExceeded
     case codeExpired
     case registrationClosed
+    case banned
     case server(String)
 }
 
@@ -62,6 +63,8 @@ public func signInWithSparkName(accountManager: AccountManager<TelegramAccountMa
                 return .invalidSignature
             case "SPARK_JOIN_CLOSED":
                 return .registrationClosed
+            case "SPARK_BANNED":
+                return .banned
             case "PHONE_CODE_EXPIRED":
                 return .codeExpired
             default:
