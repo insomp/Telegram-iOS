@@ -1159,7 +1159,8 @@ private func selectivePrivacySettingsControllerEntries(presentationData: Present
         }
     }
     
-    if case .profilePhoto = kind, let peer = peer, state.setting != .everybody || !state.disableFor.isEmpty {
+    // The server has no second photo for the others, and no separate choice about read times.
+    if SparkNetwork.hasExtras, case .profilePhoto = kind, let peer = peer, state.setting != .everybody || !state.disableFor.isEmpty {
         if let maybePublicPhoto = publicPhoto, let photo = maybePublicPhoto {
             entries.append(.setPublicPhoto(presentationData.theme, presentationData.strings.Privacy_ProfilePhoto_UpdatePublicPhoto))
             entries.append(.removePublicPhoto(presentationData.theme, !photo.videoRepresentations.isEmpty ? presentationData.strings.Privacy_ProfilePhoto_RemovePublicVideo : presentationData.strings.Privacy_ProfilePhoto_RemovePublicPhoto, peer, photo, state.uploadedPhoto))
@@ -1169,7 +1170,7 @@ private func selectivePrivacySettingsControllerEntries(presentationData: Present
         entries.append(.publicPhotoInfo(presentationData.theme, presentationData.strings.Privacy_ProfilePhoto_PublicPhotoInfo))
     }
     
-    if case .presence = kind, let peer {
+    if SparkNetwork.hasExtras, case .presence = kind, let peer {
         let isEnabled: Bool
         switch state.setting {
         case .everybody:
