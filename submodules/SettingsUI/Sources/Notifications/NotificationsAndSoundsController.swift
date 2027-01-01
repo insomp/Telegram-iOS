@@ -575,7 +575,9 @@ private func notificationsAndSoundsEntries(authorizationStatus: AccessType, warn
         storiesValue = presentationData.strings.Notifications_On
     }
     
-    entries.append(.stories(presentationData.theme, presentationData.strings.Notifications_Stories, !exceptions.stories.isEmpty ? presentationData.strings.Notifications_CategoryExceptions(Int32(exceptions.stories.peerIds.count)) : "", storiesValue))
+    if SparkNetwork.hasExtras { // the server wakes no phone for a new story
+        entries.append(.stories(presentationData.theme, presentationData.strings.Notifications_Stories, !exceptions.stories.isEmpty ? presentationData.strings.Notifications_CategoryExceptions(Int32(exceptions.stories.peerIds.count)) : "", storiesValue))
+    }
     
     var reactionsValue: String = ""
     var hasReactionNotifications = false

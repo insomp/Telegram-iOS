@@ -436,6 +436,7 @@ private final class FetchImpl {
         private let masterPendingParts: Int
         private let cdnPendingParts: Int
         private var cdnDisabled: Bool = false
+        private var cloudRefusals: Int = 0
         private var cdnHashFailures: Int = 0
         private var cdnVerificationFailures: Int = 0
         private var cdnTokenRefreshes: Int = 0
@@ -886,6 +887,7 @@ private final class FetchImpl {
                 case cdnRedirect(CdnData)
                 case cdnRefresh(cdnData: CdnData, refreshToken: Data)
                 case cdnFailure(sourceDatacenterId: Int, error: String)
+                case cloudFailure(refusedLink: URL?)
                 case fileReferenceExpired
                 case failure
             }
@@ -966,56 +968,79 @@ private final class FetchImpl {
                     if let inputLocation = cloudResource.apiInputLocation(fileReference: fileReference) {
                         let queue = self.queue
                         let throughputMeter = self.network.downloadThroughputMeter
-                        filePartRequest = self.network.multiplexedRequestManager.requestWithAdditionalInfo(
-                            to: .main(sourceDatacenterId),
-                            consumerId: self.consumerId,
-                            resourceId: self.resource.id.stringRepresentation,
-                            data: Api.functions.upload.getFile(
-                                flags: self.fastDownloads && !self.cdnDisabled ? (1 << 1) : 0,
-                                location: inputLocation,
-                                offset: part.fetchRange.lowerBound,
-                                limit: Int32(requestedLength)),
-                            tag: self.parameters?.tag,
-                            continueInBackground: self.continueInBackground,
-                            onFloodWaitError: { [weak self] error in
-                                queue.async {
-                                    guard let self else {
-                                        return
-                                    }
-                                    self.processFloodWaitError(error: error)
+                        
+                        // Our server has no CDN. It answers to this flag with a link to the file in its cloud storage.
+                        let resourceId = self.resource.id.stringRepresentation
+                        let useCloud = self.cloudRefusals < 2 && CloudFiles.shared.isUsable(network: self.network)
+                        let loadFromCloud: (URL) -> Signal<FilePartResult, NoError> = { link in
+                            return CloudFiles.shared.load(address: link, range: fetchRange)
+                            |> map { part -> FilePartResult in
+                                switch part {
+                                case let .data(data):
+                                    return .data(data: data, verifyPartHashData: nil)
+                                case let .failure(refused):
+                                    return .cloudFailure(refusedLink: refused ? link : nil)
                                 }
-                            }, expectedResponseSize: Int32(requestedLength)
-                        )
-                        |> mapError { error -> MTRpcError in
-                            return error.0
-                        }
-                        |> map { resultAndInfo -> FilePartResult in
-                            let (result, info) = resultAndInfo
-                            switch result {
-                            case let .file(fileData):
-                                let bytes = fileData.bytes
-                                throughputMeter.add(bytes: Int64(bytes.size), networkDuration: info.networkDuration, isWifi: info.networkType == .wifi, completedAt: CFAbsoluteTimeGetCurrent())
-                                return .data(data: bytes.makeData(), verifyPartHashData: nil)
-                            case let .fileCdnRedirect(fileCdnRedirectData):
-                                let (dcId, fileToken, encryptionKey, encryptionIv, fileHashes) = (fileCdnRedirectData.dcId, fileCdnRedirectData.fileToken, fileCdnRedirectData.encryptionKey.makeData(), fileCdnRedirectData.encryptionIv.makeData(), fileCdnRedirectData.fileHashes)
-                                let _ = fileHashes
-                                if !cdnRedirectKeyMaterialIsValid(encryptionKey: encryptionKey, encryptionIv: encryptionIv) {
-                                    return .cdnFailure(sourceDatacenterId: sourceDatacenterId, error: "CDN_REDIRECT_KEY_INVALID")
-                                }
-                                return .cdnRedirect(CdnData(
-                                    id: Int(dcId),
-                                    sourceDatacenterId: sourceDatacenterId,
-                                    fileToken: fileToken.makeData(),
-                                    encryptionKey: encryptionKey,
-                                    encryptionIv: encryptionIv
-                                ))
                             }
                         }
-                        |> `catch` { error -> Signal<FilePartResult, NoError> in
-                            if error.errorDescription.hasPrefix("FILEREF_INVALID") || error.errorDescription.hasPrefix("FILE_REFERENCE_")  {
-                                return .single(.fileReferenceExpired)
-                            } else {
-                                return .single(.failure)
+                        if useCloud, let link = CloudFiles.shared.link(resourceId: resourceId) {
+                            filePartRequest = loadFromCloud(link)
+                        } else {
+                            filePartRequest = self.network.multiplexedRequestManager.requestWithAdditionalInfo(
+                                to: .main(sourceDatacenterId),
+                                consumerId: self.consumerId,
+                                resourceId: self.resource.id.stringRepresentation,
+                                data: Api.functions.upload.getFile(
+                                    flags: useCloud ? (1 << 1) : 0,
+                                    location: inputLocation,
+                                    offset: part.fetchRange.lowerBound,
+                                    limit: Int32(requestedLength)),
+                                tag: self.parameters?.tag,
+                                continueInBackground: self.continueInBackground,
+                                onFloodWaitError: { [weak self] error in
+                                    queue.async {
+                                        guard let self else {
+                                            return
+                                        }
+                                        self.processFloodWaitError(error: error)
+                                    }
+                                }, expectedResponseSize: Int32(requestedLength)
+                            )
+                            |> mapError { error -> MTRpcError in
+                                return error.0
+                            }
+                            |> mapToSignal { resultAndInfo -> Signal<FilePartResult, MTRpcError> in
+                                let (result, info) = resultAndInfo
+                                switch result {
+                                case let .file(fileData):
+                                    let bytes = fileData.bytes
+                                    throughputMeter.add(bytes: Int64(bytes.size), networkDuration: info.networkDuration, isWifi: info.networkType == .wifi, completedAt: CFAbsoluteTimeGetCurrent())
+                                    return .single(.data(data: bytes.makeData(), verifyPartHashData: nil))
+                                case let .fileCdnRedirect(fileCdnRedirectData):
+                                    let (dcId, fileToken, encryptionKey, encryptionIv, fileHashes) = (fileCdnRedirectData.dcId, fileCdnRedirectData.fileToken, fileCdnRedirectData.encryptionKey.makeData(), fileCdnRedirectData.encryptionIv.makeData(), fileCdnRedirectData.fileHashes)
+                                    let _ = fileHashes
+                                    if let link = CloudFiles.shared.remember(resourceId: resourceId, dcId: dcId, token: fileToken.makeData()) {
+                                        return loadFromCloud(link)
+                                        |> castError(MTRpcError.self)
+                                    }
+                                    if !cdnRedirectKeyMaterialIsValid(encryptionKey: encryptionKey, encryptionIv: encryptionIv) {
+                                        return .single(.cdnFailure(sourceDatacenterId: sourceDatacenterId, error: "CDN_REDIRECT_KEY_INVALID"))
+                                    }
+                                    return .single(.cdnRedirect(CdnData(
+                                        id: Int(dcId),
+                                        sourceDatacenterId: sourceDatacenterId,
+                                        fileToken: fileToken.makeData(),
+                                        encryptionKey: encryptionKey,
+                                        encryptionIv: encryptionIv
+                                    )))
+                                }
+                            }
+                            |> `catch` { error -> Signal<FilePartResult, NoError> in
+                                if error.errorDescription.hasPrefix("FILEREF_INVALID") || error.errorDescription.hasPrefix("FILE_REFERENCE_")  {
+                                    return .single(.fileReferenceExpired)
+                                } else {
+                                    return .single(.failure)
+                                }
                             }
                         }
                     }
@@ -1109,6 +1134,11 @@ private final class FetchImpl {
                             self.cdnTokenRefreshes += 1
                         }
                         self.fallBackToMaster(sourceDatacenterId: sourceDatacenterId, reason: error, allowRedirect: tokenExpired)
+                    case let .cloudFailure(refusedLink):
+                        // The part is asked for again below, with a new link or from the server itself.
+                        if let refusedLink, CloudFiles.shared.forget(resourceId: self.resource.id.stringRepresentation, address: refusedLink) {
+                            self.cloudRefusals += 1
+                        }
                     case .fileReferenceExpired:
                         self.state = .refreshingFileReference(RefreshingFileReferenceState(fetchLocation: state.fetchLocation))
                     case .failure:

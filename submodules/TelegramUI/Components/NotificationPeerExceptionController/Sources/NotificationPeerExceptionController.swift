@@ -734,7 +734,7 @@ private func notificationPeerExceptionEntries(presentationData: PresentationData
         }
     }
      
-    if isStories == nil || isStories == true {
+    if SparkNetwork.hasExtras && (isStories == nil || isStories == true) {
         if case .user = peer {
             entries.append(.storyNotificationsHeader(index: index, theme: presentationData.theme, title: presentationData.strings.Notification_Exceptions_StoriesHeader))
             index += 1

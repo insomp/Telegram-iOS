@@ -1158,7 +1158,7 @@ final class MediaEditorScreenComponent: Component {
                         timeoutSelected: false,
                         displayGradient: false,
                         bottomInset: 0.0,
-                        isFormattingLocked: !state.isPremium,
+                        isFormattingLocked: !state.isPremium && !SparkNetwork.hasStoriesForAll,
                         hideKeyboard: self.currentInputMode == .emoji,
                         customInputView: nil,
                         forceIsEditing: self.currentInputMode == .emoji,
@@ -5541,7 +5541,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         }
         
         func addInitialLink(_ link: (url: String, name: String?)) {
-            guard self.context.isPremium else {
+            guard self.context.isPremium || SparkNetwork.hasStoriesForAll else {
                 Queue.mainQueue().after(0.3) { [weak self] in
                     guard let self else {
                         return
@@ -6049,7 +6049,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                     let editorConfiguration = MediaEditorConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
                                     
                                     var weatherSignal: Signal<StickerPickerScreen.Weather, NoError>
-                                    if hasInteractiveStickers {
+                                    if hasInteractiveStickers && SparkNetwork.hasExtras {
                                         let weatherPromise: Promise<StickerPickerScreen.Weather>
                                         if let current = self.weatherPromise {
                                             weatherPromise = current
@@ -7064,7 +7064,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: self.context.account.peerId))
             ).start(next: { [weak self] state, peer in
                 if let self, var privacy = state?.privacy {
-                    if case let .user(user) = peer, !user.isPremium && privacy.timeout != 86400 {
+                    if case let .user(user) = peer, !user.isPremium && !SparkNetwork.hasStoriesForAll && privacy.timeout != 86400 {
                         privacy = MediaEditorResultPrivacy(sendAsPeerId: nil, privacy: privacy.privacy, timeout: 86400, isForwardingDisabled: privacy.isForwardingDisabled, pin: privacy.pin, folderIds: privacy.folderIds)
                     } else {
                         privacy = MediaEditorResultPrivacy(sendAsPeerId: nil, privacy: privacy.privacy, timeout: privacy.timeout, isForwardingDisabled: privacy.isForwardingDisabled, pin: privacy.pin, folderIds: privacy.folderIds)
@@ -7414,7 +7414,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             
             self?.node.presentGallery()
         })))
-        if self.context.isPremium {
+        if self.context.isPremium || SparkNetwork.hasStoriesForAll {
             items.append(.action(ContextMenuActionItem(text: presentationData.strings.MediaEditor_Shortcut_Link, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Link"), color: theme.contextMenu.primaryColor)
             }, action: { [weak self] _, a in
@@ -7452,7 +7452,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
     func presentTimeoutSetup(sourceView: UIView, gesture: ContextGesture?) {
         self.hapticFeedback.impact(.light)
         
-        let hasPremium = self.context.isPremium
+        let hasPremium = self.context.isPremium || SparkNetwork.hasStoriesForAll
         let presentationData = self.context.sharedContext.currentPresentationData.with({ $0 }).withUpdated(theme: defaultDarkPresentationTheme)
         let currentValue = self.state.privacy.timeout
         let emptyAction: ((ContextMenuActionItem.Action) -> Void)? = nil

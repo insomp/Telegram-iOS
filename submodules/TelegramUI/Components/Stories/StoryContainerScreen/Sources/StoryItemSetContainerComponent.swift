@@ -6843,20 +6843,22 @@ public final class StoryItemSetContainerComponent: Component {
                     })))
                     
                     if case let .user(accountUser) = component.slice.effectivePeer, !isLiveStream {
-                        items.append(.action(ContextMenuActionItem(text: component.strings.Story_ContextStealthMode, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: accountUser.isPremium ? "Chat/Context Menu/Eye" : "Chat/Context Menu/EyeLocked"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] _, a in
-                            a(.default)
+                        if SparkNetwork.hasExtras {
+                            items.append(.action(ContextMenuActionItem(text: component.strings.Story_ContextStealthMode, icon: { theme in
+                                return generateTintedImage(image: UIImage(bundleImageName: accountUser.isPremium ? "Chat/Context Menu/Eye" : "Chat/Context Menu/EyeLocked"), color: theme.contextMenu.primaryColor)
+                            }, action: { [weak self] _, a in
+                                a(.default)
                             
-                            guard let self else {
-                                return
-                            }
-                            if accountUser.isPremium {
-                                self.sendMessageContext.requestStealthMode(view: self)
-                            } else {
-                                self.presentStealthModeUpgradeScreen()
-                            }
-                        })))
+                                guard let self else {
+                                    return
+                                }
+                                if accountUser.isPremium {
+                                    self.sendMessageContext.requestStealthMode(view: self)
+                                } else {
+                                    self.presentStealthModeUpgradeScreen()
+                                }
+                            })))
+                        }
                     }
                 }
                 
@@ -7069,7 +7071,7 @@ public final class StoryItemSetContainerComponent: Component {
                     })))
                 }
                 
-                if !isLiveStream && component.slice.additionalPeerData.canViewStats {
+                if SparkNetwork.hasExtras && !isLiveStream && component.slice.additionalPeerData.canViewStats {
                     items.append(.action(ContextMenuActionItem(text: component.strings.Story_Context_ViewStats, icon: { theme in
                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Statistics"), color: theme.contextMenu.primaryColor)
                     }, action: { [weak self] _, a in
@@ -7355,51 +7357,53 @@ public final class StoryItemSetContainerComponent: Component {
                     let isMuted = resolvedAreStoriesMuted(globalSettings: globalSettings._asGlobalNotificationSettings(), peer: component.slice.effectivePeer, peerSettings: settings._asNotificationSettings(), topSearchPeers: topSearchPeers)
                     
                     if !component.slice.effectivePeer.isService && isContact {
-                        items.append(.action(ContextMenuActionItem(text: isMuted ? component.strings.StoryFeed_ContextNotifyOn : component.strings.StoryFeed_ContextNotifyOff, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: component.slice.additionalPeerData.isMuted ? "Chat/Context Menu/Unmute" : "Chat/Context Menu/Muted"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] _, a in
-                            a(.default)
+                        if SparkNetwork.hasExtras {
+                            items.append(.action(ContextMenuActionItem(text: isMuted ? component.strings.StoryFeed_ContextNotifyOn : component.strings.StoryFeed_ContextNotifyOff, icon: { theme in
+                                return generateTintedImage(image: UIImage(bundleImageName: component.slice.additionalPeerData.isMuted ? "Chat/Context Menu/Unmute" : "Chat/Context Menu/Muted"), color: theme.contextMenu.primaryColor)
+                            }, action: { [weak self] _, a in
+                                a(.default)
                             
-                            guard let self, let component = self.component else {
-                                return
-                            }
+                                guard let self, let component = self.component else {
+                                    return
+                                }
                             
-                            let _ = component.context.engine.peers.togglePeerStoriesMuted(peerId: component.slice.effectivePeer.id).startStandalone()
+                                let _ = component.context.engine.peers.togglePeerStoriesMuted(peerId: component.slice.effectivePeer.id).startStandalone()
                             
-                            let iconColor = UIColor.white
-                            let presentationData = component.context.sharedContext.currentPresentationData.with({ $0 }).withUpdated(theme: component.theme)
-                            if isMuted {
-                                self.component?.presentController(UndoOverlayController(
-                                    presentationData: presentationData,
-                                    content: .universal(animation: "anim_profileunmute", scale: 0.075, colors: [
-                                        "Middle.Group 1.Fill 1": iconColor,
-                                        "Top.Group 1.Fill 1": iconColor,
-                                        "Bottom.Group 1.Fill 1": iconColor,
-                                        "EXAMPLE.Group 1.Fill 1": iconColor,
-                                        "Line.Group 1.Stroke 1": iconColor
-                                    ], title: nil, text: component.strings.StoryFeed_TooltipNotifyOn(component.slice.effectivePeer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string, customUndoText: nil, timeout: nil),
-                                    elevatedLayout: false,
-                                    animateInAsReplacement: false,
-                                    appearance: UndoOverlayController.Appearance(isBlurred: true),
-                                    action: { _ in return false }
-                                ), nil)
-                            } else {
-                                self.component?.presentController(UndoOverlayController(
-                                    presentationData: presentationData,
-                                    content: .universal(animation: "anim_profilemute", scale: 0.075, colors: [
-                                        "Middle.Group 1.Fill 1": iconColor,
-                                        "Top.Group 1.Fill 1": iconColor,
-                                        "Bottom.Group 1.Fill 1": iconColor,
-                                        "EXAMPLE.Group 1.Fill 1": iconColor,
-                                        "Line.Group 1.Stroke 1": iconColor
-                                    ], title: nil, text: component.strings.StoryFeed_TooltipNotifyOff(component.slice.effectivePeer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string, customUndoText: nil, timeout: nil),
-                                    elevatedLayout: false,
-                                    animateInAsReplacement: false,
-                                    appearance: UndoOverlayController.Appearance(isBlurred: true),
-                                    action: { _ in return false }
-                                ), nil)
-                            }
-                        })))
+                                let iconColor = UIColor.white
+                                let presentationData = component.context.sharedContext.currentPresentationData.with({ $0 }).withUpdated(theme: component.theme)
+                                if isMuted {
+                                    self.component?.presentController(UndoOverlayController(
+                                        presentationData: presentationData,
+                                        content: .universal(animation: "anim_profileunmute", scale: 0.075, colors: [
+                                            "Middle.Group 1.Fill 1": iconColor,
+                                            "Top.Group 1.Fill 1": iconColor,
+                                            "Bottom.Group 1.Fill 1": iconColor,
+                                            "EXAMPLE.Group 1.Fill 1": iconColor,
+                                            "Line.Group 1.Stroke 1": iconColor
+                                        ], title: nil, text: component.strings.StoryFeed_TooltipNotifyOn(component.slice.effectivePeer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string, customUndoText: nil, timeout: nil),
+                                        elevatedLayout: false,
+                                        animateInAsReplacement: false,
+                                        appearance: UndoOverlayController.Appearance(isBlurred: true),
+                                        action: { _ in return false }
+                                    ), nil)
+                                } else {
+                                    self.component?.presentController(UndoOverlayController(
+                                        presentationData: presentationData,
+                                        content: .universal(animation: "anim_profilemute", scale: 0.075, colors: [
+                                            "Middle.Group 1.Fill 1": iconColor,
+                                            "Top.Group 1.Fill 1": iconColor,
+                                            "Bottom.Group 1.Fill 1": iconColor,
+                                            "EXAMPLE.Group 1.Fill 1": iconColor,
+                                            "Line.Group 1.Stroke 1": iconColor
+                                        ], title: nil, text: component.strings.StoryFeed_TooltipNotifyOff(component.slice.effectivePeer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string, customUndoText: nil, timeout: nil),
+                                        elevatedLayout: false,
+                                        animateInAsReplacement: false,
+                                        appearance: UndoOverlayController.Appearance(isBlurred: true),
+                                        action: { _ in return false }
+                                    ), nil)
+                                }
+                            })))
+                        }
                     }
                     
                     if !component.slice.effectivePeer.isService && component.slice.item.storyItem.isPublic && (component.slice.effectivePeer.addressName != nil || !component.slice.effectivePeer.usernames.isEmpty) {
@@ -7435,50 +7439,52 @@ public final class StoryItemSetContainerComponent: Component {
                     
                     if !component.slice.item.storyItem.isMy, case let .file(file) = component.slice.item.storyItem.media, file.isVideo {
                         let isHq = component.slice.additionalPeerData.preferHighQualityStories
-                        items.append(.action(ContextMenuActionItem(text: isHq ? component.strings.Story_ContextMenuSD : component.strings.Story_ContextMenuHD, icon: { theme in
-                            if isHq {
-                                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/QualitySd"), color: theme.contextMenu.primaryColor)
-                            } else {
-                                return generateTintedImage(image: UIImage(bundleImageName: accountUser.isPremium ? "Chat/Context Menu/QualityHd" : "Chat/Context Menu/QualityHdLocked"), color: theme.contextMenu.primaryColor)
-                            }
-                        }, action: { [weak self] _, a in
-                            a(.default)
+                        if SparkNetwork.hasExtras {
+                            items.append(.action(ContextMenuActionItem(text: isHq ? component.strings.Story_ContextMenuSD : component.strings.Story_ContextMenuHD, icon: { theme in
+                                if isHq {
+                                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/QualitySd"), color: theme.contextMenu.primaryColor)
+                                } else {
+                                    return generateTintedImage(image: UIImage(bundleImageName: accountUser.isPremium ? "Chat/Context Menu/QualityHd" : "Chat/Context Menu/QualityHdLocked"), color: theme.contextMenu.primaryColor)
+                                }
+                            }, action: { [weak self] _, a in
+                                a(.default)
                             
-                            guard let self, let component = self.component, let controller = component.controller() else {
-                                return
-                            }
+                                guard let self, let component = self.component, let controller = component.controller() else {
+                                    return
+                                }
                             
-                            if !component.slice.additionalPeerData.preferHighQualityStories && !accountUser.isPremium {
-                                self.presentQualityUpgradeScreen()
+                                if !component.slice.additionalPeerData.preferHighQualityStories && !accountUser.isPremium {
+                                    self.presentQualityUpgradeScreen()
                                 
-                                return
-                            }
+                                    return
+                                }
                             
-                            let presentationData = component.context.sharedContext.currentPresentationData.with({ $0 }).withUpdated(theme: component.theme)
-                            let title: String
-                            let text: String
-                            if component.slice.additionalPeerData.preferHighQualityStories {
-                                title = component.strings.Story_ToastQualitySD_Title
-                                text = component.strings.Story_ToastQualitySD_Text
-                            } else {
-                                title = component.strings.Story_ToastQualityHD_Title
-                                text = component.strings.Story_ToastQualityHD_Text
-                            }
-                            controller.present(UndoOverlayController(
-                                presentationData: presentationData,
-                                content: .info(title: title, text: text, timeout: nil, customUndoText: nil),
-                                elevatedLayout: false,
-                                animateInAsReplacement: false,
-                                appearance: UndoOverlayController.Appearance(isBlurred: true),
-                                action: { _ in return false }
-                            ), in: .current)
+                                let presentationData = component.context.sharedContext.currentPresentationData.with({ $0 }).withUpdated(theme: component.theme)
+                                let title: String
+                                let text: String
+                                if component.slice.additionalPeerData.preferHighQualityStories {
+                                    title = component.strings.Story_ToastQualitySD_Title
+                                    text = component.strings.Story_ToastQualitySD_Text
+                                } else {
+                                    title = component.strings.Story_ToastQualityHD_Title
+                                    text = component.strings.Story_ToastQualityHD_Text
+                                }
+                                controller.present(UndoOverlayController(
+                                    presentationData: presentationData,
+                                    content: .info(title: title, text: text, timeout: nil, customUndoText: nil),
+                                    elevatedLayout: false,
+                                    animateInAsReplacement: false,
+                                    appearance: UndoOverlayController.Appearance(isBlurred: true),
+                                    action: { _ in return false }
+                                ), in: .current)
                             
-                            let _ = updateMediaDownloadSettingsInteractively(accountManager: component.context.sharedContext.accountManager, { settings in
-                                var settings = settings
-                                settings.highQualityStories = !isHq
-                                return settings
-                            }).startStandalone()
-                        })))
+                                let _ = updateMediaDownloadSettingsInteractively(accountManager: component.context.sharedContext.accountManager, { settings in
+                                    var settings = settings
+                                    settings.highQualityStories = !isHq
+                                    return settings
+                                }).startStandalone()
+                            })))
+                        }
                     }
                     
                     var isHidden = false
@@ -7553,7 +7559,7 @@ public final class StoryItemSetContainerComponent: Component {
                             }
                             self.beginPictureInPicture()
                         })))
-                    } else if !component.slice.item.storyItem.isForwardingDisabled {
+                    } else if !component.slice.item.storyItem.isForwardingDisabled && (SparkNetwork.hasExtras || accountUser.isPremium) {
                         let saveText: String = component.strings.Story_Context_SaveToGallery
                         items.append(.action(ContextMenuActionItem(text: saveText, icon: { theme in
                             return generateTintedImage(image: UIImage(bundleImageName: accountUser.isPremium ? "Chat/Context Menu/Download" : "Chat/Context Menu/DownloadLocked"), color: theme.contextMenu.primaryColor)
@@ -7573,23 +7579,25 @@ public final class StoryItemSetContainerComponent: Component {
                     }
                     
                     if case .user = component.slice.effectivePeer, !isLiveStream {
-                        items.append(.action(ContextMenuActionItem(text: component.strings.Story_ContextStealthMode, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: accountUser.isPremium ? "Chat/Context Menu/Eye" : "Chat/Context Menu/EyeLocked"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] _, a in
-                            a(.default)
+                        if SparkNetwork.hasExtras {
+                            items.append(.action(ContextMenuActionItem(text: component.strings.Story_ContextStealthMode, icon: { theme in
+                                return generateTintedImage(image: UIImage(bundleImageName: accountUser.isPremium ? "Chat/Context Menu/Eye" : "Chat/Context Menu/EyeLocked"), color: theme.contextMenu.primaryColor)
+                            }, action: { [weak self] _, a in
+                                a(.default)
                             
-                            guard let self else {
-                                return
-                            }
-                            if accountUser.isPremium {
-                                self.sendMessageContext.requestStealthMode(view: self)
-                            } else {
-                                self.presentStealthModeUpgradeScreen()
-                            }
-                        })))
+                                guard let self else {
+                                    return
+                                }
+                                if accountUser.isPremium {
+                                    self.sendMessageContext.requestStealthMode(view: self)
+                                } else {
+                                    self.presentStealthModeUpgradeScreen()
+                                }
+                            })))
+                        }
                     }
                     
-                    if component.slice.additionalPeerData.canViewStats {
+                    if SparkNetwork.hasExtras && component.slice.additionalPeerData.canViewStats {
                         items.append(.action(ContextMenuActionItem(text: component.strings.Story_Context_ViewStats, icon: { theme in
                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Statistics"), color: theme.contextMenu.primaryColor)
                         }, action: { [weak self] _, a in

@@ -571,7 +571,7 @@ public class StickerPickerScreen: ViewController {
                     guard let self, let controller = self.controller else {
                         return
                     }
-                    if controller.context.isPremium {
+                    if controller.context.isPremium || SparkNetwork.hasStoriesForAll {
                         controller.addLink()
                     } else {
                         self.presentLinkPremiumSuggestion()
@@ -2704,7 +2704,7 @@ final class StoryStickersContentView: UIView, EmojiCustomContentView {
                                     context: self.context,
                                     theme: theme,
                                     title: strings.MediaEditor_AddLink,
-                                    iconName: self.context.isPremium ? "Media Editor/Link" : "Media Editor/LinkLocked",
+                                    iconName: self.context.isPremium || SparkNetwork.hasStoriesForAll ? "Media Editor/Link" : "Media Editor/LinkLocked",
                                     useOpaqueTheme: useOpaqueTheme,
                                     tintContainerView: self.tintContainerView
                                 )

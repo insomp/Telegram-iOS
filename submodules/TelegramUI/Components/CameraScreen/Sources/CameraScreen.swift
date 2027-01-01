@@ -493,7 +493,7 @@ private final class CameraScreenComponent: CombinedComponent {
             }
             
             if case .story = mode {
-                self.canLivestream = true
+                self.canLivestream = SparkNetwork.hasExtras
             }
             
             if let controller = getController() {

@@ -45,6 +45,12 @@ public enum SparkNetwork {
         return false
     }
     
+    /// What Telegram has for stories only with Premium and this server for everybody: how long they are shown, links
+    /// on them and formatted captions.
+    public static var hasStoriesForAll: Bool {
+        return true
+    }
+    
     /// Klipy, where the server finds GIFs, asks for these words in the search field.
     public static let gifSearchPlaceholder = "Search KLIPY"
     
