@@ -361,12 +361,12 @@ private func notificationsPeerCategoryEntries(category: NotificationsPeerCategor
             allEnabled = true
             importantEnabled = true
         case .default:
-            allEnabled = false
+            allEnabled = SparkNetwork.hasPersonal // all stories, unless somebody turns them off
             importantEnabled = true
         }
         
         entries.append(.enable(presentationData.theme, presentationData.strings.Notifications_Stories_GlobalSetting, allEnabled))
-        if !allEnabled {
+        if !allEnabled && !SparkNetwork.hasPersonal {
             entries.append(.enableImportant(presentationData.theme, presentationData.strings.Notifications_Stories_Important, importantEnabled))
             entries.append(.importantInfo(presentationData.theme, presentationData.strings.NotificationSettings_Stories_ShowImportantFooter))
         }
@@ -413,7 +413,7 @@ private func notificationsPeerCategoryEntries(category: NotificationsPeerCategor
         return lhsName < rhsName
     })
     var automaticSet = Set<EnginePeer.Id>()
-    if globalSettings.privateChats.storySettings.mute == .default {
+    if !SparkNetwork.hasPersonal && globalSettings.privateChats.storySettings.mute == .default {
         for peer in automaticTopPeers {
             if sortedExceptions.contains(where: { $0.key == peer.id }) {
                 continue
@@ -837,7 +837,7 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
             case .channel:
                 settings.channels.enabled = value
             case .stories:
-                settings.privateChats.storySettings.mute = value ? .unmuted : .default
+                settings.privateChats.storySettings.mute = value ? .unmuted : (SparkNetwork.hasPersonal ? .muted : .default)
             }
             return settings
         }).start()

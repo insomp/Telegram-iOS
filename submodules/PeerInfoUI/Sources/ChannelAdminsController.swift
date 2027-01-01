@@ -503,7 +503,7 @@ private func channelAdminsControllerEntries(presentationData: PresentationData, 
             isGroup = true
         }
         
-        if SparkNetwork.hasExtras && isGroup && peer.hasPermission(.deleteAllMessages) && (antiSpamAvailable || antiSpamEnabled) {
+        if SparkNetwork.hasPersonal && isGroup && peer.hasPermission(.deleteAllMessages) && (antiSpamAvailable || antiSpamEnabled) {
             entries.append(.antiSpam(presentationData.theme, presentationData.strings.Group_Management_AntiSpam, antiSpamEnabled))
             entries.append(.antiSpamInfo(presentationData.theme, presentationData.strings.Group_Management_AntiSpamInfo))
         }

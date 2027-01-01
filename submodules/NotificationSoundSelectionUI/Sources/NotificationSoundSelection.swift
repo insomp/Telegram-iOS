@@ -229,7 +229,7 @@ private func notificationsAndSoundsEntries(presentationData: PresentationData, d
             entries.append(.sound(section: .cloud, index: Int32(entries.count), theme: presentationData.theme, text: localizedPeerNotificationSoundString(strings: presentationData.strings, notificationSoundList: notificationSoundList, sound: sound), sound: sound, selected: selectedSound.id == sound.id, canBeDeleted: true))
         }
     
-        if SparkNetwork.hasExtras {
+        if SparkNetwork.hasPersonal {
             entries.append(.uploadSound(presentationData.strings.Notifications_UploadSound))
             entries.append(.cloudInfo(presentationData.strings.Notifications_MessageSoundInfo))
         }
@@ -244,7 +244,9 @@ private func notificationsAndSoundsEntries(presentationData: PresentationData, d
             entries.append(.sound(section: .modern, index: Int32(100 + i), theme: presentationData.theme, text: localizedPeerNotificationSoundString(strings: presentationData.strings, notificationSoundList: notificationSoundList, sound: sound), sound: sound, selected: sound.id == selectedSound.id, canBeDeleted: false))
         }
         
-        entries.append(.classicHeader(presentationData.theme, presentationData.strings.Notifications_ClassicTones))
+        if !classicSounds.isEmpty {
+            entries.append(.classicHeader(presentationData.theme, presentationData.strings.Notifications_ClassicTones))
+        }
         for i in 0 ..< classicSounds.count {
             let sound: PeerMessageSound = .cloud(fileId: classicSounds[i].file.fileId.id)
             entries.append(.sound(section: .classic, index: Int32(200 + i), theme: presentationData.theme, text: localizedPeerNotificationSoundString(strings: presentationData.strings, notificationSoundList: notificationSoundList, sound: sound), sound: sound, selected: sound.id == selectedSound.id, canBeDeleted: false))

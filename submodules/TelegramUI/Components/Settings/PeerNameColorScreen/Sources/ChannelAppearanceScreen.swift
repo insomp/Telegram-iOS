@@ -1091,59 +1091,61 @@ final class ChannelAppearanceScreenComponent: Component {
             contentHeight += previewSectionSize.height
             contentHeight += sectionSpacing - 15.0
             
-            var boostContents: [AnyComponentWithIdentity<Empty>] = []
-            boostContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(BundleIconComponent(
-                name: "Premium/Boost",
-                tintColor: environment.theme.list.itemAccentColor
-            ))))
-            boostContents.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(MultilineTextComponent(
-                text: .markdown(
-                    text: isGroup ? environment.strings.Group_Appearance_BoostInfo : environment.strings.Channel_Appearance_BoostInfo,
-                    attributes: MarkdownAttributes(
-                        body: MarkdownAttributeSet(font: Font.regular(presentationData.listsFontSize.baseDisplaySize / 17.0 * 14.0), textColor: environment.theme.list.itemPrimaryTextColor),
-                        bold: MarkdownAttributeSet(font: Font.semibold(presentationData.listsFontSize.baseDisplaySize / 17.0 * 14.0), textColor: environment.theme.list.itemPrimaryTextColor),
-                        link: MarkdownAttributeSet(font: Font.regular(presentationData.listsFontSize.baseDisplaySize / 17.0 * 14.0), textColor: environment.theme.list.itemAccentColor),
-                        linkAttribute: { _ in
-                            return nil
-                        }
-                    )
-                ),
-                maximumNumberOfLines: 0
-            ))))
-            let boostSectionSize = self.boostSection.update(
-                transition: transition,
-                component: AnyComponent(ListSectionComponent(
-                    theme: environment.theme,
-                    style: .glass,
-                    background: .all,
-                    header: nil,
-                    footer: nil,
-                    items: [
-                        AnyComponentWithIdentity(id: 0, component: AnyComponent(ListActionItemComponent(
-                            theme: environment.theme,
-                            style: .glass,
-                            title: AnyComponent(HStack(boostContents, spacing: 12.0)),
-                            icon: nil,
-                            action: { [weak self] _ in
-                                self?.displayBoostLevels(subject: nil)
+            if !SparkNetwork.hasPersonal {
+                var boostContents: [AnyComponentWithIdentity<Empty>] = []
+                boostContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(BundleIconComponent(
+                    name: "Premium/Boost",
+                    tintColor: environment.theme.list.itemAccentColor
+                ))))
+                boostContents.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(MultilineTextComponent(
+                    text: .markdown(
+                        text: isGroup ? environment.strings.Group_Appearance_BoostInfo : environment.strings.Channel_Appearance_BoostInfo,
+                        attributes: MarkdownAttributes(
+                            body: MarkdownAttributeSet(font: Font.regular(presentationData.listsFontSize.baseDisplaySize / 17.0 * 14.0), textColor: environment.theme.list.itemPrimaryTextColor),
+                            bold: MarkdownAttributeSet(font: Font.semibold(presentationData.listsFontSize.baseDisplaySize / 17.0 * 14.0), textColor: environment.theme.list.itemPrimaryTextColor),
+                            link: MarkdownAttributeSet(font: Font.regular(presentationData.listsFontSize.baseDisplaySize / 17.0 * 14.0), textColor: environment.theme.list.itemAccentColor),
+                            linkAttribute: { _ in
+                                return nil
                             }
-                        )))
-                    ],
-                    displaySeparators: false,
-                    extendsItemHighlightToSection: true
-                )),
-                environment: {},
-                containerSize: CGSize(width: availableSize.width - sideInset - rightSideInset, height: 1000.0)
-            )
-            let boostSectionFrame = CGRect(origin: CGPoint(x: sideInset, y: contentHeight), size: boostSectionSize)
-            if let boostSectionView = self.boostSection.view {
-                if boostSectionView.superview == nil {
-                    self.scrollView.addSubview(boostSectionView)
+                        )
+                    ),
+                    maximumNumberOfLines: 0
+                ))))
+                let boostSectionSize = self.boostSection.update(
+                    transition: transition,
+                    component: AnyComponent(ListSectionComponent(
+                        theme: environment.theme,
+                        style: .glass,
+                        background: .all,
+                        header: nil,
+                        footer: nil,
+                        items: [
+                            AnyComponentWithIdentity(id: 0, component: AnyComponent(ListActionItemComponent(
+                                theme: environment.theme,
+                                style: .glass,
+                                title: AnyComponent(HStack(boostContents, spacing: 12.0)),
+                                icon: nil,
+                                action: { [weak self] _ in
+                                    self?.displayBoostLevels(subject: nil)
+                                }
+                            )))
+                        ],
+                        displaySeparators: false,
+                        extendsItemHighlightToSection: true
+                    )),
+                    environment: {},
+                    containerSize: CGSize(width: availableSize.width - sideInset - rightSideInset, height: 1000.0)
+                )
+                let boostSectionFrame = CGRect(origin: CGPoint(x: sideInset, y: contentHeight), size: boostSectionSize)
+                if let boostSectionView = self.boostSection.view {
+                    if boostSectionView.superview == nil {
+                        self.scrollView.addSubview(boostSectionView)
+                    }
+                    transition.setFrame(view: boostSectionView, frame: boostSectionFrame)
                 }
-                transition.setFrame(view: boostSectionView, frame: boostSectionFrame)
+                contentHeight += boostSectionSize.height
+                contentHeight += sectionSpacing - 8.0
             }
-            contentHeight += boostSectionSize.height
-            contentHeight += sectionSpacing - 8.0
             
             var profileLogoContents: [AnyComponentWithIdentity<Empty>] = []
             profileLogoContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(
@@ -1158,6 +1160,50 @@ final class ChannelAppearanceScreenComponent: Component {
                 profileLogoContents.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(BoostLevelIconComponent(
                     strings: environment.strings,
                     level: profileIconLevel
+                ))))
+            }
+            var bannerItems: [AnyComponentWithIdentity<Empty>] = []
+            bannerItems.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(ListItemComponentAdaptor(
+                itemGenerator: PeerNameColorItem(
+                    theme: environment.theme,
+                    systemStyle: .glass,
+                    colors: component.context.peerNameColors,
+                    mode: .profile,
+                    currentColor: profileColor,
+                    updated: { [weak self] value in
+                        guard let self, let value else {
+                            return
+                        }
+                        self.updatedPeerProfileColor = value
+                        self.state?.updated(transition: .spring(duration: 0.4))
+                    },
+                    sectionId: 0,
+                    strings: environment.strings
+                ),
+                params: listItemParams
+            ))))
+            if SparkNetwork.hasCustomEmoji {
+                bannerItems.append(AnyComponentWithIdentity(id: 2, component: AnyComponent(ListActionItemComponent(
+                    theme: environment.theme,
+                    style: .glass,
+                    title: AnyComponent(HStack(profileLogoContents, spacing: 6.0)),
+                    icon: ListActionItemComponent.Icon(component: AnyComponentWithIdentity(id: 0, component: AnyComponent(EmojiActionIconComponent(
+                        context: component.context,
+                        color: profileColor.flatMap { profileColor in
+                            component.context.peerNameColors.getProfile(profileColor, dark: environment.theme.overallDarkAppearance, subject: .palette).main
+                        } ?? environment.theme.list.itemAccentColor,
+                        fileId: backgroundFileId,
+                        file: backgroundFileId.flatMap { self.cachedIconFiles[$0] }
+                    )))),
+                    action: { [weak self] view in
+                        guard let self, let resolvedState = self.resolveState(), let view = view as? ListActionItemComponent.View, let iconView = view.iconView else {
+                            return
+                        }
+        
+                        self.openEmojiSetup(sourceView: iconView, currentFileId: resolvedState.backgroundFileId, color: resolvedState.profileColor.flatMap {
+                            component.context.peerNameColors.getProfile($0, dark: environment.theme.overallDarkAppearance, subject: .palette).main
+                        } ?? environment.theme.list.itemAccentColor, subject: .profile)
+                    }
                 ))))
             }
             let bannerSectionSize = self.bannerSection.update(
@@ -1175,49 +1221,7 @@ final class ChannelAppearanceScreenComponent: Component {
                         )),
                         maximumNumberOfLines: 0
                     )),
-                    items: [
-                        AnyComponentWithIdentity(id: 1, component: AnyComponent(ListItemComponentAdaptor(
-                            itemGenerator: PeerNameColorItem(
-                                theme: environment.theme,
-                                systemStyle: .glass,
-                                colors: component.context.peerNameColors,
-                                mode: .profile,
-                                currentColor: profileColor,
-                                updated: { [weak self] value in
-                                    guard let self, let value else {
-                                        return
-                                    }
-                                    self.updatedPeerProfileColor = value
-                                    self.state?.updated(transition: .spring(duration: 0.4))
-                                },
-                                sectionId: 0,
-                                strings: environment.strings
-                            ),
-                            params: listItemParams
-                        ))),
-                        AnyComponentWithIdentity(id: 2, component: AnyComponent(ListActionItemComponent(
-                            theme: environment.theme,
-                            style: .glass,
-                            title: AnyComponent(HStack(profileLogoContents, spacing: 6.0)),
-                            icon: ListActionItemComponent.Icon(component: AnyComponentWithIdentity(id: 0, component: AnyComponent(EmojiActionIconComponent(
-                                context: component.context,
-                                color: profileColor.flatMap { profileColor in
-                                    component.context.peerNameColors.getProfile(profileColor, dark: environment.theme.overallDarkAppearance, subject: .palette).main
-                                } ?? environment.theme.list.itemAccentColor,
-                                fileId: backgroundFileId,
-                                file: backgroundFileId.flatMap { self.cachedIconFiles[$0] }
-                            )))),
-                            action: { [weak self] view in
-                                guard let self, let resolvedState = self.resolveState(), let view = view as? ListActionItemComponent.View, let iconView = view.iconView else {
-                                    return
-                                }
-                                
-                                self.openEmojiSetup(sourceView: iconView, currentFileId: resolvedState.backgroundFileId, color: resolvedState.profileColor.flatMap {
-                                    component.context.peerNameColors.getProfile($0, dark: environment.theme.overallDarkAppearance, subject: .palette).main
-                                } ?? environment.theme.list.itemAccentColor, subject: .profile)
-                            }
-                        )))
-                    ],
+                    items: bannerItems,
                     displaySeparators: false,
                     extendsItemHighlightToSection: true
                 )),
@@ -1290,7 +1294,7 @@ final class ChannelAppearanceScreenComponent: Component {
                 contentHeight += sectionSpacing
             }
             
-            if isGroup {
+            if isGroup && SparkNetwork.hasCustomEmoji {
                 var emojiPackContents: [AnyComponentWithIdentity<Empty>] = []
                 emojiPackContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(
                     text: .plain(NSAttributedString(
@@ -1363,70 +1367,72 @@ final class ChannelAppearanceScreenComponent: Component {
                 contentHeight += sectionSpacing
             }
             
-            var emojiStatusContents: [AnyComponentWithIdentity<Empty>] = []
-            emojiStatusContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(
-                text: .plain(NSAttributedString(
-                    string: isGroup ? environment.strings.Group_Appearance_Status : environment.strings.Channel_Appearance_Status,
-                    font: Font.regular(presentationData.listsFontSize.baseDisplaySize),
-                    textColor: environment.theme.list.itemPrimaryTextColor
-                )),
-                maximumNumberOfLines: 0
-            ))))
-            if let boostLevel = self.boostLevel, boostLevel < (isGroup ? premiumConfiguration.minGroupEmojiStatusLevel : premiumConfiguration.minChannelEmojiStatusLevel) {
-                emojiStatusContents.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(BoostLevelIconComponent(
-                    strings: environment.strings,
-                    level: emojiStatusLevel
-                ))))
-            }
-            let emojiStatusSectionSize = self.emojiStatusSection.update(
-                transition: transition,
-                component: AnyComponent(ListSectionComponent(
-                    theme: environment.theme,
-                    style: .glass,
-                    header: nil,
-                    footer: AnyComponent(MultilineTextComponent(
-                        text: .plain(NSAttributedString(
-                            string: isGroup ? environment.strings.Group_Appearance_StatusFooter : environment.strings.Channel_Appearance_StatusFooter,
-                            font: Font.regular(presentationData.listsFontSize.itemListBaseHeaderFontSize),
-                            textColor: environment.theme.list.freeTextColor
-                        )),
-                        maximumNumberOfLines: 0
+            if SparkNetwork.hasCustomEmoji {
+                var emojiStatusContents: [AnyComponentWithIdentity<Empty>] = []
+                emojiStatusContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(
+                    text: .plain(NSAttributedString(
+                        string: isGroup ? environment.strings.Group_Appearance_Status : environment.strings.Channel_Appearance_Status,
+                        font: Font.regular(presentationData.listsFontSize.baseDisplaySize),
+                        textColor: environment.theme.list.itemPrimaryTextColor
                     )),
-                    items: [
-                        AnyComponentWithIdentity(id: 0, component: AnyComponent(ListActionItemComponent(
-                            theme: environment.theme,
-                            style: .glass,
-                            title: AnyComponent(HStack(emojiStatusContents, spacing: 6.0)),
-                            icon: ListActionItemComponent.Icon(component: AnyComponentWithIdentity(id: 0, component: AnyComponent(EmojiActionIconComponent(
-                                context: component.context,
-                                color: environment.theme.list.itemAccentColor,
-                                fileId: statusFileId,
-                                file: statusFileId.flatMap { self.cachedIconFiles[$0] }
-                            )))),
-                            action: { [weak self] view in
-                                guard let self, let resolvedState = self.resolveState(), let view = view as? ListActionItemComponent.View, let iconView = view.iconView else {
-                                    return
-                                }
-                                
-                                self.openEmojiSetup(sourceView: iconView, currentFileId: resolvedState.emojiStatus?.fileId, color: nil, subject: .status)
-                            }
-                        )))
-                    ],
-                    displaySeparators: false,
-                    extendsItemHighlightToSection: true
-                )),
-                environment: {},
-                containerSize: CGSize(width: availableSize.width - sideInset - rightSideInset, height: 1000.0)
-            )
-            let emojiStatusSectionFrame = CGRect(origin: CGPoint(x: sideInset, y: contentHeight), size: emojiStatusSectionSize)
-            if let emojiStatusSectionView = self.emojiStatusSection.view {
-                if emojiStatusSectionView.superview == nil {
-                    self.scrollView.addSubview(emojiStatusSectionView)
+                    maximumNumberOfLines: 0
+                ))))
+                if let boostLevel = self.boostLevel, boostLevel < (isGroup ? premiumConfiguration.minGroupEmojiStatusLevel : premiumConfiguration.minChannelEmojiStatusLevel) {
+                    emojiStatusContents.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(BoostLevelIconComponent(
+                        strings: environment.strings,
+                        level: emojiStatusLevel
+                    ))))
                 }
-                transition.setFrame(view: emojiStatusSectionView, frame: emojiStatusSectionFrame)
+                let emojiStatusSectionSize = self.emojiStatusSection.update(
+                    transition: transition,
+                    component: AnyComponent(ListSectionComponent(
+                        theme: environment.theme,
+                        style: .glass,
+                        header: nil,
+                        footer: AnyComponent(MultilineTextComponent(
+                            text: .plain(NSAttributedString(
+                                string: isGroup ? environment.strings.Group_Appearance_StatusFooter : environment.strings.Channel_Appearance_StatusFooter,
+                                font: Font.regular(presentationData.listsFontSize.itemListBaseHeaderFontSize),
+                                textColor: environment.theme.list.freeTextColor
+                            )),
+                            maximumNumberOfLines: 0
+                        )),
+                        items: [
+                            AnyComponentWithIdentity(id: 0, component: AnyComponent(ListActionItemComponent(
+                                theme: environment.theme,
+                                style: .glass,
+                                title: AnyComponent(HStack(emojiStatusContents, spacing: 6.0)),
+                                icon: ListActionItemComponent.Icon(component: AnyComponentWithIdentity(id: 0, component: AnyComponent(EmojiActionIconComponent(
+                                    context: component.context,
+                                    color: environment.theme.list.itemAccentColor,
+                                    fileId: statusFileId,
+                                    file: statusFileId.flatMap { self.cachedIconFiles[$0] }
+                                )))),
+                                action: { [weak self] view in
+                                    guard let self, let resolvedState = self.resolveState(), let view = view as? ListActionItemComponent.View, let iconView = view.iconView else {
+                                        return
+                                    }
+                                
+                                    self.openEmojiSetup(sourceView: iconView, currentFileId: resolvedState.emojiStatus?.fileId, color: nil, subject: .status)
+                                }
+                            )))
+                        ],
+                        displaySeparators: false,
+                        extendsItemHighlightToSection: true
+                    )),
+                    environment: {},
+                    containerSize: CGSize(width: availableSize.width - sideInset - rightSideInset, height: 1000.0)
+                )
+                let emojiStatusSectionFrame = CGRect(origin: CGPoint(x: sideInset, y: contentHeight), size: emojiStatusSectionSize)
+                if let emojiStatusSectionView = self.emojiStatusSection.view {
+                    if emojiStatusSectionView.superview == nil {
+                        self.scrollView.addSubview(emojiStatusSectionView)
+                    }
+                    transition.setFrame(view: emojiStatusSectionView, frame: emojiStatusSectionFrame)
+                }
+                contentHeight += emojiStatusSectionSize.height
+                contentHeight += sectionSpacing
             }
-            contentHeight += emojiStatusSectionSize.height
-            contentHeight += sectionSpacing
     
             if isGroup && contentsData.canSetStickerPack {
                 var stickerPackContents: [AnyComponentWithIdentity<Empty>] = []
@@ -1537,6 +1543,62 @@ final class ChannelAppearanceScreenComponent: Component {
                     ))))
                 }
                                 
+                var replyItems: [AnyComponentWithIdentity<Empty>] = []
+                replyItems.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(ListItemComponentAdaptor(
+                    itemGenerator: PeerNameColorChatPreviewItem(
+                        context: component.context,
+                        theme: chatPreviewTheme,
+                        componentTheme: chatPreviewTheme,
+                        strings: environment.strings,
+                        sectionId: 0,
+                        fontSize: presentationData.chatFontSize,
+                        chatBubbleCorners: presentationData.chatBubbleCorners,
+                        wallpaper: chatPreviewWallpaper,
+                        dateTimeFormat: environment.dateTimeFormat,
+                        nameDisplayOrder: presentationData.nameDisplayOrder,
+                        messageItems: [messageItem]
+                    ),
+                    params: listItemParams
+                ))))
+                replyItems.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(ListItemComponentAdaptor(
+                    itemGenerator: PeerNameColorItem(
+                        theme: environment.theme,
+                        systemStyle: .glass,
+                        colors: component.context.peerNameColors,
+                        mode: .name,
+                        currentColor: resolvedState.nameColor,
+                        updated: { [weak self] value in
+                            guard let self, let value else {
+                                return
+                            }
+                            self.updatedPeerNameColor = value
+                            self.state?.updated(transition: .spring(duration: 0.4))
+                        },
+                        sectionId: 0,
+                        strings: environment.strings
+                    ),
+                    params: listItemParams
+                ))))
+                if SparkNetwork.hasCustomEmoji {
+                    replyItems.append(AnyComponentWithIdentity(id: 2, component: AnyComponent(ListActionItemComponent(
+                        theme: environment.theme,
+                        style: .glass,
+                        title: AnyComponent(HStack(replyLogoContents, spacing: 6.0)),
+                        icon: ListActionItemComponent.Icon(component: AnyComponentWithIdentity(id: 0, component: AnyComponent(EmojiActionIconComponent(
+                            context: component.context,
+                            color: component.context.peerNameColors.get(resolvedState.nameColor, dark: environment.theme.overallDarkAppearance).main,
+                            fileId: replyFileId,
+                            file: replyFileId.flatMap { self.cachedIconFiles[$0] }
+                        )))),
+                        action: { [weak self] view in
+                            guard let self, let resolvedState = self.resolveState(), let view = view as? ListActionItemComponent.View, let iconView = view.iconView else {
+                                return
+                            }
+        
+                            self.openEmojiSetup(sourceView: iconView, currentFileId: resolvedState.replyFileId, color: component.context.peerNameColors.get(resolvedState.nameColor, dark: environment.theme.overallDarkAppearance).main, subject: .reply)
+                        }
+                    ))))
+                }
                 let replySectionSize = self.replySection.update(
                     transition: transition,
                     component: AnyComponent(ListSectionComponent(
@@ -1550,61 +1612,7 @@ final class ChannelAppearanceScreenComponent: Component {
                             )),
                             maximumNumberOfLines: 0
                         )),
-                        items: [
-                            AnyComponentWithIdentity(id: 0, component: AnyComponent(ListItemComponentAdaptor(
-                                itemGenerator: PeerNameColorChatPreviewItem(
-                                    context: component.context,
-                                    theme: chatPreviewTheme,
-                                    componentTheme: chatPreviewTheme,
-                                    strings: environment.strings,
-                                    sectionId: 0,
-                                    fontSize: presentationData.chatFontSize,
-                                    chatBubbleCorners: presentationData.chatBubbleCorners,
-                                    wallpaper: chatPreviewWallpaper,
-                                    dateTimeFormat: environment.dateTimeFormat,
-                                    nameDisplayOrder: presentationData.nameDisplayOrder,
-                                    messageItems: [messageItem]
-                                ),
-                                params: listItemParams
-                            ))),
-                            AnyComponentWithIdentity(id: 1, component: AnyComponent(ListItemComponentAdaptor(
-                                itemGenerator: PeerNameColorItem(
-                                    theme: environment.theme,
-                                    systemStyle: .glass,
-                                    colors: component.context.peerNameColors,
-                                    mode: .name,
-                                    currentColor: resolvedState.nameColor,
-                                    updated: { [weak self] value in
-                                        guard let self, let value else {
-                                            return
-                                        }
-                                        self.updatedPeerNameColor = value
-                                        self.state?.updated(transition: .spring(duration: 0.4))
-                                    },
-                                    sectionId: 0,
-                                    strings: environment.strings
-                                ),
-                                params: listItemParams
-                            ))),
-                            AnyComponentWithIdentity(id: 2, component: AnyComponent(ListActionItemComponent(
-                                theme: environment.theme,
-                                style: .glass,
-                                title: AnyComponent(HStack(replyLogoContents, spacing: 6.0)),
-                                icon: ListActionItemComponent.Icon(component: AnyComponentWithIdentity(id: 0, component: AnyComponent(EmojiActionIconComponent(
-                                    context: component.context,
-                                    color: component.context.peerNameColors.get(resolvedState.nameColor, dark: environment.theme.overallDarkAppearance).main,
-                                    fileId: replyFileId,
-                                    file: replyFileId.flatMap { self.cachedIconFiles[$0] }
-                                )))),
-                                action: { [weak self] view in
-                                    guard let self, let resolvedState = self.resolveState(), let view = view as? ListActionItemComponent.View, let iconView = view.iconView else {
-                                        return
-                                    }
-                                    
-                                    self.openEmojiSetup(sourceView: iconView, currentFileId: resolvedState.replyFileId, color: component.context.peerNameColors.get(resolvedState.nameColor, dark: environment.theme.overallDarkAppearance).main, subject: .reply)
-                                }
-                            )))
-                        ],
+                        items: replyItems,
                         displaySeparators: false,
                         extendsItemHighlightToSection: true
                     )),
@@ -1622,7 +1630,7 @@ final class ChannelAppearanceScreenComponent: Component {
                 contentHeight += sectionSpacing
             }
             
-            if !chatThemes.isEmpty {
+            if !chatThemes.isEmpty || SparkNetwork.hasPersonal {
                 var wallpaperLogoContents: [AnyComponentWithIdentity<Empty>] = []
                 wallpaperLogoContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(
                     text: .plain(NSAttributedString(
@@ -1692,40 +1700,42 @@ final class ChannelAppearanceScreenComponent: Component {
                         )))
                     )
                 }
-                wallpaperItems.append(
-                    AnyComponentWithIdentity(id: 1, component: AnyComponent(ListItemComponentAdaptor(
-                        itemGenerator: ThemeCarouselThemeItem(
-                            context: component.context,
-                            theme: environment.theme,
-                            strings: environment.strings,
-                            sectionId: 0,
-                            themes: chatThemes,
-                            hasNoTheme: true,
-                            animatedEmojiStickers: component.context.animatedEmojiStickersValue,
-                            themeSpecificAccentColors: [:],
-                            themeSpecificChatWallpapers: [:],
-                            nightMode: environment.theme.overallDarkAppearance,
-                            channelMode: true,
-                            selectedWallpaper: selectedWallpaper,
-                            currentTheme: currentTheme,
-                            updatedTheme: { [weak self] value in
-                                guard let self, value != .builtin(.day) else {
-                                    return
-                                }
-                                self.currentTheme = value
-                                self.temporaryPeerWallpaper = nil
-                                if let value {
-                                    self.updatedPeerWallpaper = .emoticon(value.emoticon ?? "")
-                                } else {
-                                    self.updatedPeerWallpaper = .remove
-                                }
-                                self.state?.updated(transition: .spring(duration: 0.4))
-                            },
-                            contextAction: nil
-                        ),
-                        params: listItemParams
-                    )))
-                )
+                if !chatThemes.isEmpty {
+                    wallpaperItems.append(
+                        AnyComponentWithIdentity(id: 1, component: AnyComponent(ListItemComponentAdaptor(
+                            itemGenerator: ThemeCarouselThemeItem(
+                                context: component.context,
+                                theme: environment.theme,
+                                strings: environment.strings,
+                                sectionId: 0,
+                                themes: chatThemes,
+                                hasNoTheme: true,
+                                animatedEmojiStickers: component.context.animatedEmojiStickersValue,
+                                themeSpecificAccentColors: [:],
+                                themeSpecificChatWallpapers: [:],
+                                nightMode: environment.theme.overallDarkAppearance,
+                                channelMode: true,
+                                selectedWallpaper: selectedWallpaper,
+                                currentTheme: currentTheme,
+                                updatedTheme: { [weak self] value in
+                                    guard let self, value != .builtin(.day) else {
+                                        return
+                                    }
+                                    self.currentTheme = value
+                                    self.temporaryPeerWallpaper = nil
+                                    if let value {
+                                        self.updatedPeerWallpaper = .emoticon(value.emoticon ?? "")
+                                    } else {
+                                        self.updatedPeerWallpaper = .remove
+                                    }
+                                    self.state?.updated(transition: .spring(duration: 0.4))
+                                },
+                                contextAction: nil
+                            ),
+                            params: listItemParams
+                        )))
+                    )
+                }
                 
                 wallpaperItems.append(
                     AnyComponentWithIdentity(id: 2, component: AnyComponent(ListActionItemComponent(
@@ -1740,6 +1750,33 @@ final class ChannelAppearanceScreenComponent: Component {
                         }
                     )))
                 )
+                
+                if chatThemes.isEmpty, resolvedState.wallpaper != nil {
+                    wallpaperItems.append(
+                        AnyComponentWithIdentity(id: 3, component: AnyComponent(ListActionItemComponent(
+                            theme: environment.theme,
+                            title: AnyComponent(MultilineTextComponent(
+                                text: .plain(NSAttributedString(
+                                    string: environment.strings.Conversation_Theme_ResetWallpaper,
+                                    font: Font.regular(presentationData.listsFontSize.baseDisplaySize),
+                                    textColor: environment.theme.list.itemDestructiveColor
+                                )),
+                                maximumNumberOfLines: 0
+                            )),
+                            icon: nil,
+                            accessory: nil,
+                            action: { [weak self] _ in
+                                guard let self else {
+                                    return
+                                }
+                                self.currentTheme = nil
+                                self.temporaryPeerWallpaper = nil
+                                self.updatedPeerWallpaper = .remove
+                                self.state?.updated(transition: .spring(duration: 0.4))
+                            }
+                        )))
+                    )
+                }
                 
                 let wallpaperSectionSize = self.wallpaperSection.update(
                     transition: transition,

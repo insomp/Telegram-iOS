@@ -568,14 +568,14 @@ private func notificationsAndSoundsEntries(authorizationStatus: AccessType, warn
     let storiesValue: String
     switch globalSettings.privateChats.storySettings.mute {
     case .default:
-        storiesValue = presentationData.strings.Notifications_TopChats
+        storiesValue = SparkNetwork.hasPersonal ? presentationData.strings.Notifications_On : presentationData.strings.Notifications_TopChats
     case .muted:
         storiesValue = presentationData.strings.Notifications_Off
     case .unmuted:
         storiesValue = presentationData.strings.Notifications_On
     }
     
-    if SparkNetwork.hasExtras { // the server wakes no phone for a new story
+    if SparkNetwork.hasPersonal {
         entries.append(.stories(presentationData.theme, presentationData.strings.Notifications_Stories, !exceptions.stories.isEmpty ? presentationData.strings.Notifications_CategoryExceptions(Int32(exceptions.stories.peerIds.count)) : "", storiesValue))
     }
     
@@ -601,7 +601,7 @@ private func notificationsAndSoundsEntries(authorizationStatus: AccessType, warn
         hasReactionNotifications = true
         reactionsValue.append(presentationData.strings.Notifications_Reactions_SubtitleStories)
     }
-    if SparkNetwork.hasExtras {
+    if SparkNetwork.hasPersonal {
         entries.append(.reactions(presentationData.theme, presentationData.strings.Notifications_Reactions, reactionsValue, hasReactionNotifications ? presentationData.strings.Notifications_On : presentationData.strings.Notifications_Off))
     }
     

@@ -68,7 +68,7 @@ extension ChatControllerImpl {
                             return
                         }
                         
-                        if !self.context.isPremium {
+                        if !self.context.isPremium && !SparkNetwork.hasPersonal {
                             f(.default)
                             let controller = UndoOverlayController(
                                 presentationData: self.presentationData,
@@ -99,7 +99,7 @@ extension ChatControllerImpl {
                             return
                         }
                         
-                        if !self.context.isPremium {
+                        if !self.context.isPremium && !SparkNetwork.hasPersonal {
                             f(.default)
                             let controller = UndoOverlayController(
                                 presentationData: self.presentationData,

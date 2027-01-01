@@ -1119,8 +1119,8 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                     
                     items[.peerNote]!.append(PeerInfoScreenCommentItem(id: ItemNoteInfo, text: presentationData.strings.PeerInfo_AddNotesInfo))
                     
-                    if !SparkNetwork.hasExtras {
-                        // The server keeps neither birthdays nor photos that people suggest.
+                    if !SparkNetwork.hasPersonal {
+                        // The server keeps no birthdays.
                     } else if let _ = cachedData.sendPaidMessageStars {
                         
                     } else {
@@ -1130,9 +1130,11 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                             }))
                         }
    
-                        items[.peerDataSettings]!.append(PeerInfoScreenActionItem(id: ItemSuggestPhoto, text: presentationData.strings.UserInfo_SuggestPhoto(compactName).string, color: .accent, icon: UIImage(bundleImageName: "Peer Info/SuggestAvatar"), action: {
-                            interaction.suggestPhoto()
-                        }))
+                        if SparkNetwork.hasExtras {
+                            items[.peerDataSettings]!.append(PeerInfoScreenActionItem(id: ItemSuggestPhoto, text: presentationData.strings.UserInfo_SuggestPhoto(compactName).string, color: .accent, icon: UIImage(bundleImageName: "Peer Info/SuggestAvatar"), action: {
+                                interaction.suggestPhoto()
+                            }))
+                        }
                     }
                 }
                 
@@ -1293,7 +1295,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                     }))
                 }
 
-                if SparkNetwork.hasExtras && channel.hasPermission(.changeInfo) {
+                if SparkNetwork.hasPersonal && channel.hasPermission(.changeInfo) {
                     var colors: [PeerNameColors.Colors] = []
                     if let nameColor = channel.nameColor.flatMap({ context.peerNameColors.get($0, dark: presentationData.theme.overallDarkAppearance) }) {
                         colors.append(nameColor)
@@ -1304,25 +1306,27 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                     let colorImage = generateSettingsMenuPeerColorsLabelIcon(colors: colors)
                     
                     var boostIcon: UIImage?
-                    if let approximateBoostLevel = channel.approximateBoostLevel, approximateBoostLevel < 1 {
+                    if !SparkNetwork.hasPersonal, let approximateBoostLevel = channel.approximateBoostLevel, approximateBoostLevel < 1 {
                         boostIcon = generateDisclosureActionBoostLevelBadgeImage(text: presentationData.strings.Channel_Info_BoostLevelPlusBadge("1").string)
                     }
                     items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemPeerColor, label: .image(colorImage, colorImage.size), additionalBadgeIcon: boostIcon, text: presentationData.strings.Channel_Info_AppearanceItem, icon: PresentationResourcesSettings.chatAppearance, action: {
                         interaction.editingOpenNameColorSetup()
                     }))
                     
-                    let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-                    var isLocked = true
-                    if let boostLevel = boostStatus?.level, boostLevel >= BoostSubject.autoTranslate.requiredLevel(group: false, context: context, configuration: premiumConfiguration) {
-                        isLocked = false
-                    }
-                    items[.peerSettings]!.append(PeerInfoScreenSwitchItem(id: ItemPeerAutoTranslate, text: presentationData.strings.Channel_Info_AutoTranslate, value: channel.flags.contains(.autoTranslateEnabled), icon: PresentationResourcesSettings.autoTranslate, isLocked: isLocked, toggled: { value in
-                        if isLocked {
-                            interaction.displayAutoTranslateLocked()
-                        } else {
-                            interaction.editingToggleAutoTranslate(value)
+                    if SparkNetwork.hasExtras {
+                        let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
+                        var isLocked = true
+                        if let boostLevel = boostStatus?.level, boostLevel >= BoostSubject.autoTranslate.requiredLevel(group: false, context: context, configuration: premiumConfiguration) {
+                            isLocked = false
                         }
-                    }))
+                        items[.peerSettings]!.append(PeerInfoScreenSwitchItem(id: ItemPeerAutoTranslate, text: presentationData.strings.Channel_Info_AutoTranslate, value: channel.flags.contains(.autoTranslateEnabled), icon: PresentationResourcesSettings.autoTranslate, isLocked: isLocked, toggled: { value in
+                            if isLocked {
+                                interaction.displayAutoTranslateLocked()
+                            } else {
+                                interaction.editingToggleAutoTranslate(value)
+                            }
+                        }))
+                    }
                 }
                 
                 if SparkNetwork.hasExtras && channel.hasPermission(.changeInfo) {
@@ -1586,7 +1590,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                         }))
                     }
 
-                    if SparkNetwork.hasExtras && channel.hasPermission(.changeInfo) {
+                    if SparkNetwork.hasPersonal && channel.hasPermission(.changeInfo) {
                         var colors: [PeerNameColors.Colors] = []
                         if let nameColor = channel.nameColor.flatMap({ context.peerNameColors.get($0, dark: presentationData.theme.overallDarkAppearance) }) {
                             colors.append(nameColor)
@@ -1597,7 +1601,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                         let colorImage = generateSettingsMenuPeerColorsLabelIcon(colors: colors)
                         
                         var boostIcon: UIImage?
-                        if let approximateBoostLevel = channel.approximateBoostLevel, approximateBoostLevel < 1 {
+                        if !SparkNetwork.hasPersonal, let approximateBoostLevel = channel.approximateBoostLevel, approximateBoostLevel < 1 {
                             boostIcon = generateDisclosureActionBoostLevelBadgeImage(text: presentationData.strings.Channel_Info_BoostLevelPlusBadge("1").string)
                         } else {
                             boostIcon = nil

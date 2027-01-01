@@ -4456,9 +4456,9 @@ private func isExtra(_ item: SettingsSearchableItem) -> Bool {
         return false
     }
     return [
-        "edit/your-color", "edit/channel", "edit/birthday", "emoji-status", "profile-color", "devices/link-desktop", "premium", "business",
-        "stars", "ton", "send-gift", "my-profile/gifts", "folders/show-tags", "notifications/reactions", "notifications/new-contacts",
-        "privacy/birthday", "privacy/gifts", "privacy/phone-number", "privacy/saved-music", "privacy/voice", "privacy/messages", "privacy/passkey",
+        "emoji-status", "devices/link-desktop", "premium", "business",
+        "stars", "ton", "send-gift", "my-profile/gifts", "folders/show-tags", "notifications/new-contacts",
+        "privacy/gifts", "privacy/phone-number", "privacy/voice", "privacy/messages", "privacy/passkey",
         "privacy/login-email", "privacy/active-websites", "privacy/self-destruct", "privacy/archive-and-mute", "privacy/data-settings",
         "language/show-button", "language/translate-chats", "language/do-not-translate", "ask-question", "features", "passport"
     ].contains(where: { id == $0 || id.hasPrefix($0 + "/") })

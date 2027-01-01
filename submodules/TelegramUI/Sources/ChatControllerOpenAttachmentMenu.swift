@@ -200,7 +200,7 @@ extension ChatControllerImpl {
             }
             
             var canSendPolls = true
-            var canSendTodos = SparkNetwork.hasExtras
+            var canSendTodos = SparkNetwork.hasPersonal
             if case let .customChatContents(customChatContents) = self.presentationInterfaceState.subject, case .welcomeMessages = customChatContents.kind {
                 canSendTodos = false
             }
@@ -846,7 +846,7 @@ extension ChatControllerImpl {
                         }
                         return true
                     case .todo:
-                        if strongSelf.context.isPremium {
+                        if strongSelf.context.isPremium || SparkNetwork.hasPersonal {
                             if let controller = strongSelf.configureTodoCreation() as? AttachmentContainable {
                                 completion(controller, controller.mediaPickerContext)
                                 strongSelf.controllerNavigationDisposable.set(nil)
@@ -2328,7 +2328,7 @@ extension ChatControllerImpl {
             return
         }
 
-        guard self.context.isPremium else {
+        guard self.context.isPremium || SparkNetwork.hasPersonal else {
             let context = self.context
             var replaceImpl: ((ViewController) -> Void)?
             let demoController = context.sharedContext.makePremiumDemoController(context: context, subject: .todo, forceDark: false, action: {

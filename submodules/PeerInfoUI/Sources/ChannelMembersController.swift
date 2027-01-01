@@ -403,7 +403,7 @@ private func channelMembersControllerEntries(context: AccountContext, presentati
     var displayHideMembers = false
     var canSetupHideMembers = false
     if let channel = view.peers[view.peerId] as? TelegramChannel, case .group = channel.info {
-        displayHideMembers = SparkNetwork.hasExtras
+        displayHideMembers = SparkNetwork.hasPersonal
         canSetupHideMembers = channel.hasPermission(.banMembers)
     }
     

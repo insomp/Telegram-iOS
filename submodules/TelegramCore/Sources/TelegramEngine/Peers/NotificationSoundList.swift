@@ -168,6 +168,36 @@ public func ensureDownloadedNotificationSoundList(postbox: Postbox) -> Signal<Ne
     |> ignoreValues
 }
 
+/// Puts a sound where the system looks for it. The server names the sound of a notification, and the system plays it
+/// without asking the app.
+private func installNotificationSound(mediaBox: MediaBox, file: TelegramMediaFile) {
+    guard let range = mediaBox.basePath.range(of: "/telegram-data/") else {
+        return
+    }
+    let soundsPath = String(mediaBox.basePath[..<range.lowerBound]) + "/Library/Sounds"
+    let path = soundsPath + "/\(file.fileId.id).mp3"
+    if FileManager.default.fileExists(atPath: path) {
+        return
+    }
+    guard let source = mediaBox.completedResourcePath(id: file.resource.id, pathExtension: nil) else {
+        return
+    }
+    let _ = try? FileManager.default.createDirectory(atPath: soundsPath, withIntermediateDirectories: true, attributes: nil)
+    let _ = try? FileManager.default.copyItem(atPath: source, toPath: path)
+}
+
+private func installNotificationSounds(postbox: Postbox) -> Signal<Never, NoError> {
+    return postbox.transaction { transaction -> [TelegramMediaFile] in
+        return _internal_cachedNotificationSoundList(transaction: transaction)?.sounds.map({ $0.file }) ?? []
+    }
+    |> map { files -> Void in
+        for file in files {
+            installNotificationSound(mediaBox: postbox.mediaBox, file: file)
+        }
+    }
+    |> ignoreValues
+}
+
 func requestNotificationSoundList(network: Network, hash: Int64) -> Signal<NotificationSoundList?, NoError> {
     return network.request(Api.functions.account.getSavedRingtones(hash: hash))
     |> map(Optional.init)
@@ -242,7 +272,7 @@ func synchronizeNotificationSoundListOnce(postbox: Postbox, network: Network, se
                 )
             }
             return .single(.answered(nextMillis: nil))
-            |> then(refreshQuiet(combineLatest(signals) |> ignoreValues))
+            |> then(refreshQuiet(combineLatest(signals) |> ignoreValues |> then(installNotificationSounds(postbox: postbox))))
         }
     }
 }
@@ -322,6 +352,7 @@ func _internal_uploadNotificationSound(account: Account, title: String, data: Da
                     let item = NotificationSoundList.NotificationSound(file: file)
                     
                     account.postbox.mediaBox.storeResourceData(file.resource.id, data: data, synchronous: true)
+                    installNotificationSound(mediaBox: account.postbox.mediaBox, file: file)
                     
                     let notificationSoundList = _internal_cachedNotificationSoundList(transaction: transaction) ?? NotificationSoundList(hash: 0, sounds: [])
                     let updatedNotificationSoundList = NotificationSoundList(hash: notificationSoundList.hash, sounds: [item] + notificationSoundList.sounds)

@@ -436,7 +436,7 @@ func settingsEditingItems(data: PeerInfoScreenData?, state: PeerInfoState, conte
         birthDateString = presentationData.strings.Settings_Birthday_Add
     }
     
-    if SparkNetwork.hasExtras {
+    if SparkNetwork.hasPersonal {
         let isEditingBirthDate = state.isEditingBirthDate
         items[.birthday]!.append(PeerInfoScreenDisclosureItem(id: ItemBirthday, label: .coloredText(birthDateString, isEditingBirthDate ? .accent : .generic), text: presentationData.strings.Settings_Birthday, icon: PresentationResourcesSettings.birthday, hasArrow: false, action: {
             interaction.updateIsEditingBirthdate(!isEditingBirthDate)
@@ -477,7 +477,7 @@ func settingsEditingItems(data: PeerInfoScreenData?, state: PeerInfoState, conte
           interaction.openSettings(.username)
     }))
     
-    if SparkNetwork.hasExtras, case let .user(peer) = data.peer {
+    if SparkNetwork.hasPersonal, case let .user(peer) = data.peer {
         var colors: [PeerNameColors.Colors] = []
         if let nameColor = peer.nameColor {
             let nameColors: PeerNameColors.Colors

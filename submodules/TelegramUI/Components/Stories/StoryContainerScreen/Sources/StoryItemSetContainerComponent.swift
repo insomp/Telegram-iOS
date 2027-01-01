@@ -7071,7 +7071,7 @@ public final class StoryItemSetContainerComponent: Component {
                     })))
                 }
                 
-                if SparkNetwork.hasExtras && !isLiveStream && component.slice.additionalPeerData.canViewStats {
+                if SparkNetwork.hasPersonal && !isLiveStream && component.slice.additionalPeerData.canViewStats {
                     items.append(.action(ContextMenuActionItem(text: component.strings.Story_Context_ViewStats, icon: { theme in
                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Statistics"), color: theme.contextMenu.primaryColor)
                     }, action: { [weak self] _, a in
@@ -7357,7 +7357,7 @@ public final class StoryItemSetContainerComponent: Component {
                     let isMuted = resolvedAreStoriesMuted(globalSettings: globalSettings._asGlobalNotificationSettings(), peer: component.slice.effectivePeer, peerSettings: settings._asNotificationSettings(), topSearchPeers: topSearchPeers)
                     
                     if !component.slice.effectivePeer.isService && isContact {
-                        if SparkNetwork.hasExtras {
+                        if SparkNetwork.hasPersonal {
                             items.append(.action(ContextMenuActionItem(text: isMuted ? component.strings.StoryFeed_ContextNotifyOn : component.strings.StoryFeed_ContextNotifyOff, icon: { theme in
                                 return generateTintedImage(image: UIImage(bundleImageName: component.slice.additionalPeerData.isMuted ? "Chat/Context Menu/Unmute" : "Chat/Context Menu/Muted"), color: theme.contextMenu.primaryColor)
                             }, action: { [weak self] _, a in
@@ -7597,7 +7597,7 @@ public final class StoryItemSetContainerComponent: Component {
                         }
                     }
                     
-                    if SparkNetwork.hasExtras && component.slice.additionalPeerData.canViewStats {
+                    if SparkNetwork.hasPersonal && component.slice.additionalPeerData.canViewStats {
                         items.append(.action(ContextMenuActionItem(text: component.strings.Story_Context_ViewStats, icon: { theme in
                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Statistics"), color: theme.contextMenu.primaryColor)
                         }, action: { [weak self] _, a in

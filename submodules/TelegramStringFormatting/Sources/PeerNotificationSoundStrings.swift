@@ -115,10 +115,10 @@ public func localizedPeerNotificationSoundString(strings: PresentationStrings, n
             } else {
                 actualName = name
             }
-            return strings.UserInfo_NotificationsDefaultSound(actualName).string
+            return actualName.isEmpty ? strings.UserInfo_NotificationsDefault : strings.UserInfo_NotificationsDefaultSound(actualName).string
         } else {
             let name = soundName(strings: strings, sound: defaultCloudPeerNotificationSound, notificationSoundList: notificationSoundList)
-            return name
+            return name.isEmpty ? strings.UserInfo_NotificationsDefault : name
         }
     default:
         let name = soundName(strings: strings, sound: sound, notificationSoundList: notificationSoundList)

@@ -734,7 +734,7 @@ private func notificationPeerExceptionEntries(presentationData: PresentationData
         }
     }
      
-    if SparkNetwork.hasExtras && (isStories == nil || isStories == true) {
+    if SparkNetwork.hasPersonal && (isStories == nil || isStories == true) {
         if case .user = peer {
             entries.append(.storyNotificationsHeader(index: index, theme: presentationData.theme, title: presentationData.strings.Notification_Exceptions_StoriesHeader))
             index += 1
@@ -786,7 +786,7 @@ private func notificationPeerExceptionEntries(presentationData: PresentationData
             
             index = 2000
             
-            if SparkNetwork.hasExtras {
+            if SparkNetwork.hasPersonal {
                 entries.append(.uploadSound(index: index, text: presentationData.strings.Notifications_UploadSound))
                 index += 1
                 entries.append(.cloudInfo(index: index, text: presentationData.strings.Notifications_MessageSoundInfo))
@@ -809,8 +809,10 @@ private func notificationPeerExceptionEntries(presentationData: PresentationData
                 index += 1
             }
             
-            entries.append(.soundClassicHeader(index: index, theme: presentationData.theme, title: presentationData.strings.Notifications_ClassicTones))
-            index += 1
+            if !classicSounds.isEmpty {
+                entries.append(.soundClassicHeader(index: index, theme: presentationData.theme, title: presentationData.strings.Notifications_ClassicTones))
+                index += 1
+            }
             
             for i in 0 ..< classicSounds.count {
                 let sound: PeerMessageSound = .cloud(fileId: classicSounds[i].file.fileId.id)

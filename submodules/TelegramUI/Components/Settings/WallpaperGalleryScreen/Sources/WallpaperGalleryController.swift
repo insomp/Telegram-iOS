@@ -432,7 +432,7 @@ public class WallpaperGalleryController: ViewController {
         }
         if case let .peer(peer, _) = self.mode {
             if case .user = peer {
-                doneButtonType = .setPeer(peer.compactDisplayTitle, self.context.isPremium)
+                doneButtonType = .setPeer(peer.compactDisplayTitle, self.context.isPremium || SparkNetwork.hasPersonal)
             } else {
                 doneButtonType = .setChannel
             }
@@ -474,7 +474,7 @@ public class WallpaperGalleryController: ViewController {
         }
 
         let strongSelf = self
-        if forBoth && !strongSelf.context.isPremium {
+        if forBoth && !strongSelf.context.isPremium && !SparkNetwork.hasPersonal {
             let context = strongSelf.context
             var replaceImpl: ((ViewController) -> Void)?
             let controller = context.sharedContext.makePremiumDemoController(context: context, subject: .wallpapers, forceDark: false, action: {

@@ -70,7 +70,7 @@ public func resolvedAreStoriesMuted(globalSettings: GlobalNotificationSettingsSe
     case .unmuted:
         defaultIsMuted = false
     case .default:
-        defaultIsMuted = !topSearchPeers.prefix(5).contains(peer.id)
+        defaultIsMuted = !SparkNetwork.hasPersonal && !topSearchPeers.prefix(5).contains(peer.id) // here one hears of all
     }
     switch peerSettings?.storySettings.mute {
     case .none:

@@ -126,6 +126,15 @@ extension ChatControllerImpl {
         guard self.themeScreen == nil else {
             return
         }
+        if SparkNetwork.hasPersonal {
+            // Right after the chat opens, it does not know its background yet.
+            let _ = (self.chatThemePromise.get()
+            |> take(1)
+            |> deliverOnMainQueue).startStandalone(next: { [weak self] _ in
+                self?.presentWallpaperSelection()
+            })
+            return
+        }
         let context = self.context
         let peerId = self.chatLocation.peerId
         
@@ -160,7 +169,7 @@ extension ChatControllerImpl {
         
         let _ = (combineLatest(queue: Queue.mainQueue(), self.chatThemePromise.get(), animatedEmojiStickers)
         |> take(1)).startStandalone(next: { [weak self] chatTheme, animatedEmojiStickers in
-            guard let strongSelf = self, let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer else {
+            guard let strongSelf = self, strongSelf.presentationInterfaceState.renderedPeer?.peer != nil else {
                 return
             }
             
@@ -183,69 +192,14 @@ extension ChatControllerImpl {
                     }
                 },
                 changeWallpaper: { [weak self] in
-                    guard let self, let peerId else {
+                    guard let self else {
                         return
                     }
                     if let themeController = self.themeScreen {
                         self.themeScreen = nil
                         themeController.dimTapped()
-                    }                    
-                    let dismissControllers = { [weak self] in
-                        if let self, let navigationController = self.navigationController as? NavigationController {
-                            let controllers = navigationController.viewControllers.filter({ controller in
-                                if controller is WallpaperGalleryController || controller is AttachmentController {
-                                    return false
-                                }
-                                return true
-                            })
-                            navigationController.setViewControllers(controllers, animated: true)
-                        }
                     }
-                    var openWallpaperPickerImpl: ((Bool) -> Void)?
-                    let openWallpaperPicker = { [weak self] animateAppearance in
-                        guard let self else {
-                            return
-                        }
-                        let controller = wallpaperMediaPickerController(
-                            context: context,
-                            updatedPresentationData: self.updatedPresentationData,
-                            peer: EnginePeer(peer),
-                            animateAppearance: animateAppearance,
-                            completion: { [weak self] _, result in
-                                guard let self, let asset = result as? PHAsset else {
-                                    return
-                                }
-                                let controller = WallpaperGalleryController(context: context, source: .asset(asset), mode: .peer(EnginePeer(peer), false))
-                                controller.navigationPresentation = .modal
-                                controller.apply = { wallpaper, options, editedImage, cropRect, brightness, forBoth in
-                                    uploadCustomPeerWallpaper(context: context, wallpaper: wallpaper, mode: options, editedImage: editedImage, cropRect: cropRect, brightness: brightness, peerId: peerId, forBoth: forBoth, completion: {
-                                        Queue.mainQueue().after(0.3, {
-                                            dismissControllers()
-                                        })
-                                    })
-                                }
-                                self.push(controller)
-                            },
-                            openColors: { [weak self] in
-                                guard let self else {
-                                    return
-                                }
-                                let controller = standaloneColorPickerController(context: context, peer: EnginePeer(peer), push: { [weak self] controller in
-                                    if let self {
-                                        self.push(controller)
-                                    }
-                                }, openGallery: {
-                                    openWallpaperPickerImpl?(false)
-                                })
-                                controller.navigationPresentation = .flatModal
-                                self.push(controller)
-                            }
-                        )
-                        controller.navigationPresentation = .flatModal
-                        self.push(controller)
-                    }
-                    openWallpaperPickerImpl = openWallpaperPicker
-                    openWallpaperPicker(true)
+                    self.openWallpaperPicker()
                 },
                 resetWallpaper: { [weak self] in
                     guard let self, let peerId else {
@@ -287,6 +241,104 @@ extension ChatControllerImpl {
             strongSelf.push(controller)
             strongSelf.themeScreen = controller
         })
+    }
+    
+    /// The background of this chat: photos of the phone, or ready-made colors.
+    private func openWallpaperPicker() {
+        guard let peerId = self.chatLocation.peerId, let peer = self.presentationInterfaceState.renderedPeer?.peer else {
+            return
+        }
+        let context = self.context
+        let dismissControllers = { [weak self] in
+            if let self, let navigationController = self.navigationController as? NavigationController {
+                let controllers = navigationController.viewControllers.filter({ controller in
+                    if controller is WallpaperGalleryController || controller is AttachmentController {
+                        return false
+                    }
+                    return true
+                })
+                navigationController.setViewControllers(controllers, animated: true)
+            }
+        }
+        var openWallpaperPickerImpl: ((Bool) -> Void)?
+        let openWallpaperPicker = { [weak self] animateAppearance in
+            guard let self else {
+                return
+            }
+            let controller = wallpaperMediaPickerController(
+                context: context,
+                updatedPresentationData: self.updatedPresentationData,
+                peer: EnginePeer(peer),
+                animateAppearance: animateAppearance,
+                completion: { [weak self] _, result in
+                    guard let self, let asset = result as? PHAsset else {
+                        return
+                    }
+                    let controller = WallpaperGalleryController(context: context, source: .asset(asset), mode: .peer(EnginePeer(peer), false))
+                    controller.navigationPresentation = .modal
+                    controller.apply = { wallpaper, options, editedImage, cropRect, brightness, forBoth in
+                        uploadCustomPeerWallpaper(context: context, wallpaper: wallpaper, mode: options, editedImage: editedImage, cropRect: cropRect, brightness: brightness, peerId: peerId, forBoth: forBoth, completion: {
+                            Queue.mainQueue().after(0.3, {
+                                dismissControllers()
+                            })
+                        })
+                    }
+                    self.push(controller)
+                },
+                openColors: { [weak self] in
+                    guard let self else {
+                        return
+                    }
+                    let controller = standaloneColorPickerController(context: context, peer: EnginePeer(peer), push: { [weak self] controller in
+                        if let self {
+                            self.push(controller)
+                        }
+                    }, openGallery: {
+                        openWallpaperPickerImpl?(false)
+                    })
+                    controller.navigationPresentation = .flatModal
+                    self.push(controller)
+                }
+            )
+            controller.navigationPresentation = .flatModal
+            self.push(controller)
+        }
+        openWallpaperPickerImpl = openWallpaperPicker
+        openWallpaperPicker(true)
+    }
+    
+    /// There are no ready-made themes on this network, only backgrounds.
+    private func presentWallpaperSelection() {
+        guard let peerId = self.chatLocation.peerId else {
+            return
+        }
+        self.chatDisplayNode.dismissInput()
+        guard let cachedUserData = self.contentData?.state.peerView?.cachedData as? CachedUserData, cachedUserData.wallpaper != nil else {
+            self.openWallpaperPicker()
+            return
+        }
+        let actionSheet = ActionSheetController(presentationData: self.presentationData)
+        actionSheet.setItemGroups([
+            ActionSheetItemGroup(items: [
+                ActionSheetButtonItem(title: self.presentationData.strings.Conversation_Theme_SetNewPhotoWallpaper, color: .accent, action: { [weak self, weak actionSheet] in
+                    actionSheet?.dismissAnimated()
+                    self?.openWallpaperPicker()
+                }),
+                ActionSheetButtonItem(title: self.presentationData.strings.Conversation_Theme_ResetWallpaper, color: .destructive, action: { [weak self, weak actionSheet] in
+                    actionSheet?.dismissAnimated()
+                    guard let self else {
+                        return
+                    }
+                    let _ = self.context.engine.themes.setChatWallpaper(peerId: peerId, wallpaper: nil, forBoth: false).startStandalone()
+                })
+            ]),
+            ActionSheetItemGroup(items: [
+                ActionSheetButtonItem(title: self.presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
+                    actionSheet?.dismissAnimated()
+                })
+            ])
+        ])
+        self.present(actionSheet, in: .window(.root))
     }
     
     func presentEmojiList(references: [StickerPackReference], previewIconFile: TelegramMediaFile? = nil) {

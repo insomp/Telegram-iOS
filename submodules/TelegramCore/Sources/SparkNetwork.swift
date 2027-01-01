@@ -39,9 +39,21 @@ public enum SparkNetwork {
         }
     }
     
-    /// What Telegram's servers have and the one of this network does not: discussions, topics, colors, boosts,
-    /// messages to channels, links to folders, checklists, pictures in polls and more. The screens do not offer them.
+    /// What Telegram's servers have and the one of this network does not: boosts, messages to channels, links to
+    /// folders, pictures in polls, help with texts from an AI and more. The screens do not offer them.
     public static var hasExtras: Bool {
+        return false
+    }
+    
+    /// What makes people, groups and chats look and sound different: colors, backgrounds of single chats, tags of
+    /// members, own notification sounds, birthdays, music and channels on profiles; also checklists, the filter for
+    /// spam, statistics, and notifications of stories and reactions. What Telegram sells of it is for everybody here.
+    public static var hasPersonal: Bool {
+        return true
+    }
+    
+    /// Emoji that are pictures of their own: in messages, as a reaction, next to a name, or as a pattern behind it.
+    public static var hasCustomEmoji: Bool {
         return false
     }
     

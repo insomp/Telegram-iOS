@@ -1593,7 +1593,7 @@ func requiredBoostSubjectLevel(subject: BoostSubject, group: Bool, context: Acco
         if let value = context.peerNameColors.nameColorsChannelMinRequiredBoostLevel[colors.rawValue] {
             return value
         }
-        return 1
+        return SparkNetwork.hasPersonal ? 0 : 1
     case .nameIcon:
         return configuration.minChannelNameIconLevel
     case let .profileColors(colors):
@@ -1604,7 +1604,7 @@ func requiredBoostSubjectLevel(subject: BoostSubject, group: Bool, context: Acco
         } else {
             return configuration.minChannelProfileColorLevel
         }
-        return 1
+        return SparkNetwork.hasPersonal ? 0 : 1
     case .profileIcon:
         return group ? configuration.minGroupProfileIconLevel : configuration.minChannelProfileIconLevel
     case .emojiStatus:
