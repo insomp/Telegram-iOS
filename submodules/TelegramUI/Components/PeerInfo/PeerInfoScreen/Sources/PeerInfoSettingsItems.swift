@@ -77,11 +77,7 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         interaction.openSettings(.avatar)
     }))
     
-    if let peer = data.peer, (peer.addressName ?? "").isEmpty {
-        items[.edit]!.append(PeerInfoScreenActionItem(id: 3, text: presentationData.strings.Settings_SetUsername, icon: UIImage(bundleImageName: "Settings/SetUsername"), action: {
-            interaction.openSettings(.username)
-        }))
-    }
+    // A name belongs to a Spark address, so it can neither be set nor changed here.
     
     if let settings = data.globalSettings {
         if settings.premiumGracePeriod {
