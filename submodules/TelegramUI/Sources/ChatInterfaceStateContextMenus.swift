@@ -1892,19 +1892,19 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             let message = messages[0]
             
             var hasAutoremove = false
+            var isSeenOnce = false
             for attribute in message.attributes {
                 if let _ = attribute as? AutoremoveTimeoutMessageAttribute {
                     hasAutoremove = true
-                    break
                 } else if let _ = attribute as? AutoclearTimeoutMessageAttribute {
-                    hasAutoremove = true
-                    break
+                    isSeenOnce = true
                 }
             }
             
-            if !hasAutoremove {
+            // A GIF can be saved also in a chat in which messages delete themselves, as on Android.
+            if !isSeenOnce {
                 for media in message.media {
-                    if let action = media as? TelegramMediaAction {
+                    if !hasAutoremove, let action = media as? TelegramMediaAction {
                         if let channel = message.peers[message.id.peerId] as? TelegramChannel {
                             if channel.flags.contains(.isCreator) || (channel.adminRights?.rights.contains(.canDeleteMessages) == true) {
                             } else {
