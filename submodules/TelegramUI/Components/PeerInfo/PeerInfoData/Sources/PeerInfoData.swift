@@ -2574,6 +2574,11 @@ public struct PeerInfoMemberActions: OptionSet {
 }
 
 public func availableActionsForMemberOfPeer(accountPeerId: EnginePeer.Id, peer: EnginePeer?, member: PeerInfoMember) -> PeerInfoMemberActions {
+    let result = allActionsForMemberOfPeer(accountPeerId: accountPeerId, peer: peer, member: member)
+    return SparkNetwork.hasExtras ? result : result.subtracting(.editRank) // the server has no tags of members
+}
+
+private func allActionsForMemberOfPeer(accountPeerId: EnginePeer.Id, peer: EnginePeer?, member: PeerInfoMember) -> PeerInfoMemberActions {
     var result: PeerInfoMemberActions = []
 
     if peer == nil {

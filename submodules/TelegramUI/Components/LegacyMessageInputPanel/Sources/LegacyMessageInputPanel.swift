@@ -100,7 +100,7 @@ public class LegacyMessageInputPanelNode: ASDisplayNode, TGCaptionPanelView {
 
         if let data = context.currentAppConfiguration.with({ $0 }).data, let value = data["ios_disable_ai_attach"] as? Double, value == 1.0 {
         } else if let peerId = chatLocation.peerId, peerId.namespace != Namespaces.Peer.SecretChat {
-            self.isAIEnabled = true
+            self.isAIEnabled = SparkNetwork.hasExtras
         }
 
         self.inputMediaNodeDataPromise.set(

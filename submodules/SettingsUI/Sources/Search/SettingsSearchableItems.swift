@@ -4446,8 +4446,22 @@ func settingsSearchableItems(
         )
         allItems.append(deleteAccount)
     
-        return allItems
+        return SparkNetwork.hasExtras ? allItems : allItems.filter { !isExtra($0) }
     }
+}
+
+/// Whether an item leads to what the server of this network does not have, see `SparkNetwork.hasExtras`.
+private func isExtra(_ item: SettingsSearchableItem) -> Bool {
+    guard let id = item.id.base as? String else {
+        return false
+    }
+    return [
+        "edit/your-color", "edit/channel", "edit/birthday", "emoji-status", "profile-color", "devices/link-desktop", "premium", "business",
+        "stars", "ton", "send-gift", "my-profile/gifts", "folders/show-tags", "notifications/reactions", "notifications/new-contacts",
+        "privacy/birthday", "privacy/gifts", "privacy/phone-number", "privacy/saved-music", "privacy/voice", "privacy/messages", "privacy/passkey",
+        "privacy/login-email", "privacy/active-websites", "privacy/self-destruct", "privacy/archive-and-mute", "privacy/data-settings",
+        "language/show-button", "language/translate-chats", "language/do-not-translate", "ask-question", "features", "passport"
+    ].contains(where: { id == $0 || id.hasPrefix($0 + "/") })
 }
 
 private func stringTokens(_ string: String) -> [EngineDataBuffer] {

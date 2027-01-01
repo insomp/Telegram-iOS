@@ -2225,7 +2225,7 @@ final class RichTextAttachmentScreenComponent: Component {
             let actionBarSpacing: CGFloat = 6.0
             
             let aiButtonSize: CGSize
-            if self.isSecretChat {
+            if self.isSecretChat || !SparkNetwork.hasExtras {
                 self.aiButton.view?.removeFromSuperview()
                 aiButtonSize = .zero
             } else {
@@ -2390,7 +2390,7 @@ final class RichTextAttachmentScreenComponent: Component {
             var bottomInset = max(environment.inputHeight, emojiPanelHeight, environment.safeInsets.bottom)
             
             let aiButtonFrame = CGRect(origin: CGPoint(x: sideInset + bottomRowInsets.left, y: availableSize.height - bottomInset - 6.0 - aiButtonSize.height), size: aiButtonSize)
-            if !self.isSecretChat, let aiButtonView = self.aiButton.view {
+            if !self.isSecretChat, SparkNetwork.hasExtras, let aiButtonView = self.aiButton.view {
                 if aiButtonView.superview == nil {
                     self.addSubview(aiButtonView)
                 }

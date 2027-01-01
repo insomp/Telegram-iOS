@@ -991,6 +991,10 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
     }
     
     public func openTabContextMenu(key: PeerInfoPaneKey, sourceView: UIView, gesture: ContextGesture?) {
+        guard SparkNetwork.hasExtras else {
+            gesture?.cancel()
+            return
+        }
         guard let params = self.currentParams, let sourceView = sourceView as? ContextExtractedContentContainingView else {
             return
         }

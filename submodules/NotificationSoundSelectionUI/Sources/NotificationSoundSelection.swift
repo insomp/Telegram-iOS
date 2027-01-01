@@ -229,8 +229,10 @@ private func notificationsAndSoundsEntries(presentationData: PresentationData, d
             entries.append(.sound(section: .cloud, index: Int32(entries.count), theme: presentationData.theme, text: localizedPeerNotificationSoundString(strings: presentationData.strings, notificationSoundList: notificationSoundList, sound: sound), sound: sound, selected: selectedSound.id == sound.id, canBeDeleted: true))
         }
     
-        entries.append(.uploadSound(presentationData.strings.Notifications_UploadSound))
-        entries.append(.cloudInfo(presentationData.strings.Notifications_MessageSoundInfo))
+        if SparkNetwork.hasExtras {
+            entries.append(.uploadSound(presentationData.strings.Notifications_UploadSound))
+            entries.append(.cloudInfo(presentationData.strings.Notifications_MessageSoundInfo))
+        }
         
         entries.append(.modernHeader(presentationData.theme, presentationData.strings.Notifications_AlertTones))
         if let defaultSound = defaultSound {

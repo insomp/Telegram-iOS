@@ -1475,7 +1475,7 @@
 "AuthSessions.TerminateSession" = "Terminate session";
 "AuthSessions.OtherSessions" = "ACTIVE SESSIONS";
 "AuthSessions.EmptyTitle" = "No other sessions";
-"AuthSessions.EmptyText" = "You can log in to Sidelane from other mobile, tablet and desktop devices, using the same phone number. All your data will be instantly synchronized.";
+"AuthSessions.EmptyText" = "You can log in to Sidelane from other mobile, tablet and desktop devices, using the same Spark Name. All your data will be instantly synchronized.";
 "AuthSessions.AppUnofficial" = "(ID: %@)";
 
 "WebPreview.GettingLinkInfo" = "Getting Link Info...";
@@ -4009,7 +4009,7 @@ Unused sets are archived when you add more.";
 "AttachmentMenu.WebSearch" = "Web Search";
 
 "Conversation.UnsupportedMediaPlaceholder" = "This message is not supported on your version of Sidelane. Please update to the latest version.";
-"Conversation.UpdateTelegram" = "UPDATE TELEGRAM";
+"Conversation.UpdateTelegram" = "UPDATE SIDELANE";
 "Conversation.UnsupportedMedia.Title" = "Unsupported message";
 "Conversation.UnsupportedMedia.Text" = "Update Sidelane to view this message";
 "Conversation.UnsupportedMedia.Action" = "Update";
@@ -7628,7 +7628,7 @@ Sorry for the inconvenience.";
 "WebApp.RemoveConfirmationText" = "Remove **%@** from the attachment menu?";
 
 "Notifications.SystemTones" = "SYSTEM TONES";
-"Notifications.TelegramTones" = "TELEGRAM TONES";
+"Notifications.TelegramTones" = "SIDELANE TONES";
 
 "Notifications.UploadSound" = "Upload Sound";
 "Notifications.MessageSoundInfo" = "Press and hold a short voice note or mp3 file in any chat and select \"Save for Notifications\". It will appear here.";
@@ -7855,7 +7855,7 @@ Sorry for the inconvenience.";
 "Premium.SubscribeFor" = "Subscribe for %@ / month";
 "Premium.SubscribeForAnnual" = "Subscribe for %@ / year";
 
-"Premium.AboutTitle" = "ABOUT TELEGRAM PREMIUM";
+"Premium.AboutTitle" = "ABOUT SIDELANE PREMIUM";
 "Premium.AboutText" = "While the free version of Sidelane already gives its users more than any other messaging application, **Sidelane Premium** pushes its capabilities even further.\n\n**Sidelane Premium** is a paid option, because most Premium Features require additional expenses from Sidelane to third parties such as data center providers and server manufacturers. Contributions from **Sidelane Premium** users allow us to cover such costs and also help Sidelane stay free for everyone.";
 
 "Premium.Terms" = "By purchasing a Premium subscription, you agree to the Sidelane [Terms of Service](terms) and [Privacy Policy](privacy).";
@@ -9488,7 +9488,7 @@ Sorry for the inconvenience.";
 "Conversation.Theme.PreviewDarkShort" = "Tap to view this theme in the night mode.";
 "Conversation.Theme.PreviewLightShort" = "Tap to view this theme in the day mode.";
 
-"ChatList.EmptyListContactsHeader" = "YOUR CONTACTS ON TELEGRAM";
+"ChatList.EmptyListContactsHeader" = "YOUR CONTACTS ON SIDELANE";
 "ChatList.EmptyListContactsHeaderHide" = "hide";
 "ChatList.EmptyListTooltip" = "Send a message or\nstart a group here.";
 

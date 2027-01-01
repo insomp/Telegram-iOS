@@ -1119,7 +1119,9 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                     
                     items[.peerNote]!.append(PeerInfoScreenCommentItem(id: ItemNoteInfo, text: presentationData.strings.PeerInfo_AddNotesInfo))
                     
-                    if let _ = cachedData.sendPaidMessageStars {
+                    if !SparkNetwork.hasExtras {
+                        // The server keeps neither birthdays nor photos that people suggest.
+                    } else if let _ = cachedData.sendPaidMessageStars {
                         
                     } else {
                         if cachedData.birthday == nil {
@@ -1141,9 +1143,11 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                     setText = presentationData.strings.UserInfo_SetCustomPhoto(compactName).string
                 }
                 
-                items[.peerDataSettings]!.append(PeerInfoScreenActionItem(id: ItemCustomPhoto, text: setText, color: .accent, icon: UIImage(bundleImageName: "Settings/SetAvatar"), action: {
-                    interaction.setCustomPhoto()
-                }))
+                if SparkNetwork.hasExtras {
+                    items[.peerDataSettings]!.append(PeerInfoScreenActionItem(id: ItemCustomPhoto, text: setText, color: .accent, icon: UIImage(bundleImageName: "Settings/SetAvatar"), action: {
+                        interaction.setCustomPhoto()
+                    }))
+                }
                 
                 if user.photo.first?.isPersonal == true || state.updatingAvatar != nil {
                     var representation: TelegramMediaImageRepresentation?
@@ -1174,7 +1178,9 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                         interaction.resetCustomPhoto()
                     }))
                 }
-                items[.peerDataSettings]!.append(PeerInfoScreenCommentItem(id: ItemInfo, text: presentationData.strings.UserInfo_CustomPhotoInfo(compactName).string))
+                if SparkNetwork.hasExtras {
+                    items[.peerDataSettings]!.append(PeerInfoScreenCommentItem(id: ItemInfo, text: presentationData.strings.UserInfo_CustomPhotoInfo(compactName).string))
+                }
             }
             
             if data.isContact {

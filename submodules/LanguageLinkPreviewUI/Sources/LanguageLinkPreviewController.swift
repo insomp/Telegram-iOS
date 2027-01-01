@@ -72,7 +72,7 @@ private func languageLinkPreviewAlertController(context: AccountContext, localiz
     if !localizationInfo.platformUrl.isEmpty {
         translationUrl = localizationInfo.platformUrl
     } else {
-        translationUrl = "https://translations.telegram.org/\(localizationInfo.languageCode)/"
+        translationUrl = SparkNetwork.webUrl
     }
     
     var content: [AnyComponentWithIdentity<AlertComponentEnvironment>] = []

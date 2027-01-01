@@ -436,35 +436,37 @@ func settingsEditingItems(data: PeerInfoScreenData?, state: PeerInfoState, conte
         birthDateString = presentationData.strings.Settings_Birthday_Add
     }
     
-    let isEditingBirthDate = state.isEditingBirthDate
-    items[.birthday]!.append(PeerInfoScreenDisclosureItem(id: ItemBirthday, label: .coloredText(birthDateString, isEditingBirthDate ? .accent : .generic), text: presentationData.strings.Settings_Birthday, icon: PresentationResourcesSettings.birthday, hasArrow: false, action: {
-        interaction.updateIsEditingBirthdate(!isEditingBirthDate)
-    }))
-    if isEditingBirthDate, let birthday {
-        items[.birthday]!.append(PeerInfoScreenBirthdatePickerItem(id: ItemBirthdayPicker, value: birthday, valueUpdated: { value in
-            interaction.updateBirthdate(value)
+    if SparkNetwork.hasExtras {
+        let isEditingBirthDate = state.isEditingBirthDate
+        items[.birthday]!.append(PeerInfoScreenDisclosureItem(id: ItemBirthday, label: .coloredText(birthDateString, isEditingBirthDate ? .accent : .generic), text: presentationData.strings.Settings_Birthday, icon: PresentationResourcesSettings.birthday, hasArrow: false, action: {
+            interaction.updateIsEditingBirthdate(!isEditingBirthDate)
         }))
-        items[.birthday]!.append(PeerInfoScreenActionItem(id: ItemBirthdayRemove, text: presentationData.strings.Settings_Birthday_Remove, alignment: .natural, action: {
-            interaction.updateBirthdate(.some(nil))
-            interaction.updateIsEditingBirthdate(false)
-        }))
-    }
-    
-    var birthdayPrivacyInfo = ""
-    if let birthdayPrivacy = data.globalSettings?.privacySettings?.birthday {
-        switch birthdayPrivacy {
-        case .enableEveryone:
-            birthdayPrivacyInfo = presentationData.strings.Settings_Birthday_PrivacyHelpEveryone
-        case .enableContacts:
-            birthdayPrivacyInfo = presentationData.strings.Settings_Birthday_PrivacyHelpContacts
-        case .disableEveryone:
-            birthdayPrivacyInfo = presentationData.strings.Settings_Birthday_PrivacyHelpNobody
+        if isEditingBirthDate, let birthday {
+            items[.birthday]!.append(PeerInfoScreenBirthdatePickerItem(id: ItemBirthdayPicker, value: birthday, valueUpdated: { value in
+                interaction.updateBirthdate(value)
+            }))
+            items[.birthday]!.append(PeerInfoScreenActionItem(id: ItemBirthdayRemove, text: presentationData.strings.Settings_Birthday_Remove, alignment: .natural, action: {
+                interaction.updateBirthdate(.some(nil))
+                interaction.updateIsEditingBirthdate(false)
+            }))
         }
-    }
-    if !birthdayPrivacyInfo.isEmpty {
-        items[.birthday]!.append(PeerInfoScreenCommentItem(id: ItemBirthdayHelp, text: birthdayPrivacyInfo, linkAction: { _ in
-            interaction.openBirthdatePrivacy()
-        }))
+    
+        var birthdayPrivacyInfo = ""
+        if let birthdayPrivacy = data.globalSettings?.privacySettings?.birthday {
+            switch birthdayPrivacy {
+            case .enableEveryone:
+                birthdayPrivacyInfo = presentationData.strings.Settings_Birthday_PrivacyHelpEveryone
+            case .enableContacts:
+                birthdayPrivacyInfo = presentationData.strings.Settings_Birthday_PrivacyHelpContacts
+            case .disableEveryone:
+                birthdayPrivacyInfo = presentationData.strings.Settings_Birthday_PrivacyHelpNobody
+            }
+        }
+        if !birthdayPrivacyInfo.isEmpty {
+            items[.birthday]!.append(PeerInfoScreenCommentItem(id: ItemBirthdayHelp, text: birthdayPrivacyInfo, linkAction: { _ in
+                interaction.openBirthdatePrivacy()
+            }))
+        }
     }
     
     var username = ""
@@ -475,7 +477,7 @@ func settingsEditingItems(data: PeerInfoScreenData?, state: PeerInfoState, conte
           interaction.openSettings(.username)
     }))
     
-    if case let .user(peer) = data.peer {
+    if SparkNetwork.hasExtras, case let .user(peer) = data.peer {
         var colors: [PeerNameColors.Colors] = []
         if let nameColor = peer.nameColor {
             let nameColors: PeerNameColors.Colors

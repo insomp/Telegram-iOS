@@ -786,10 +786,12 @@ private func notificationPeerExceptionEntries(presentationData: PresentationData
             
             index = 2000
             
-            entries.append(.uploadSound(index: index, text: presentationData.strings.Notifications_UploadSound))
-            index += 1
-            entries.append(.cloudInfo(index: index, text: presentationData.strings.Notifications_MessageSoundInfo))
-            index += 1
+            if SparkNetwork.hasExtras {
+                entries.append(.uploadSound(index: index, text: presentationData.strings.Notifications_UploadSound))
+                index += 1
+                entries.append(.cloudInfo(index: index, text: presentationData.strings.Notifications_MessageSoundInfo))
+                index += 1
+            }
             
             entries.append(.soundModernHeader(index: index, theme: presentationData.theme, title: presentationData.strings.Notifications_AlertTones))
             
