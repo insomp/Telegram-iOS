@@ -983,7 +983,7 @@
 
 "PrivacySettings.DeleteAccountTitle" = "DELETE MY ACCOUNT";
 "PrivacySettings.DeleteAccountIfAwayFor" = "If Away For";
-"PrivacySettings.DeleteAccountHelp" = "If you do not log in at least once within this period, your account will be deleted along with all groups, messages and contacts.";
+"PrivacySettings.DeleteAccountHelp" = "Your account, contacts, stories and your own copy of all chats are deleted at once. This cannot be undone.";
 
 "PrivacyLastSeenSettings.Title" = "Last Seen";
 "PrivacyLastSeenSettings.CustomHelp" = "Important: you won't be able to see Last Seen times for people with whom you don't share your Last Seen time. Approximate last seen will be shown instead (recently, within a week, within a month).";
