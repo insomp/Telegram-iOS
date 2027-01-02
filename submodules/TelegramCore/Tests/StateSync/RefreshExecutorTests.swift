@@ -547,6 +547,40 @@ final class RefreshExecutorTests: StateSyncTestCase {
         XCTAssertTrue(self.payloads("account.getNotifySettings").isEmpty, "still no fetch")
     }
 
+    /// An account from before the server told of reactions has them off: they are turned on once, and sent to the server.
+    /// Turned off after that, they stay off.
+    func testReactionNotificationsAreTurnedOnOnce() {
+        for name in ["account.updateNotifySettings", "account.setContactSignUpNotification", "account.setReactionsNotifySettings"] {
+            self.server.always(name, { _ in .error(code: 400, text: "TEST_REFUSED") })
+        }
+        func store(_ sources: PeerReactionNotificationSettings.Sources) {
+            let _ = self.fixture.transaction { transaction -> Void in
+                var settings = GlobalNotificationSettingsSet.defaultSettings
+                settings.reactionSettings.messages = sources
+                settings.reactionSettings.stories = sources
+                transaction.setPreferencesEntry(key: PreferencesKeys.globalNotifications, value: PreferencesEntry(GlobalNotificationSettings(toBeSynchronized: nil, remote: settings)))
+            }
+        }
+        func stored() -> PeerReactionNotificationSettings.Sources? {
+            return self.fixture.transaction { transaction -> PeerReactionNotificationSettings.Sources? in
+                return transaction.getPreferencesEntry(key: PreferencesKeys.globalNotifications)?.get(GlobalNotificationSettings.self)?.effective.reactionSettings.messages
+            } ?? nil
+        }
+        
+        store(.nobody)
+        let first = managedGlobalNotificationSettings(postbox: self.fixture.postbox, network: self.network, fetches: false).start()
+        XCTAssertTrue(self.server.waitForRequest("account.setReactionsNotifySettings"), "the server is told")
+        self.settleRequests()
+        first.dispose()
+        XCTAssertEqual(stored(), .everyone)
+        
+        store(.nobody)
+        let second = managedGlobalNotificationSettings(postbox: self.fixture.postbox, network: self.network, fetches: false).start()
+        self.settleRequests()
+        second.dispose()
+        XCTAssertEqual(stored(), .nobody, "what somebody chose stays")
+    }
+
     // MARK: - Final review: the selected cloud theme
 
     private func selectCloudTheme(_ id: Int64, title: String) {

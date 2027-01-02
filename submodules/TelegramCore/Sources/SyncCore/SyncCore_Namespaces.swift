@@ -362,6 +362,7 @@ private enum PreferencesKeyValues: Int32 {
     case pendingSyncReferences = 55
     case aiComposeChatStyle = 56
     case pendingEphemeralSendPeers = 57
+    case didTurnOnReactionNotifications = 900 // this app's own; far from Telegram's next ones
 }
 
 public func applicationSpecificPreferencesKey(_ value: Int32) -> ValueBoxKey {
@@ -681,6 +682,12 @@ public struct PreferencesKeys {
     public static let pendingEphemeralSendPeers: ValueBoxKey = {
         let key = ValueBoxKey(length: 4)
         key.setInt32(0, value: PreferencesKeyValues.pendingEphemeralSendPeers.rawValue)
+        return key
+    }()
+    /// There once `turnOnReactionNotificationsOnce` has looked at the account.
+    static let didTurnOnReactionNotifications: ValueBoxKey = {
+        let key = ValueBoxKey(length: 4)
+        key.setInt32(0, value: PreferencesKeyValues.didTurnOnReactionNotifications.rawValue)
         return key
     }()
     /// `AiComposeChatStyle`: a chat's AI composer style, as the server last reported it (layer 234).

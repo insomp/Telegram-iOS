@@ -54,6 +54,30 @@ private enum SynchronizeGlobalSettingsData: Equatable {
     }
 }
 
+/// Before the server could tell of reactions it said that nobody wants to hear of them. The app asks only once, so
+/// accounts from then keep that, and send it back with every change of another notification setting. This turns them on
+/// one time, for both messages and stories, as they are for new accounts; what somebody chooses later stays.
+private func turnOnReactionNotificationsOnce(postbox: Postbox) -> Signal<Void, NoError> {
+    return postbox.transaction { transaction -> Void in
+        if transaction.getPreferencesEntry(key: PreferencesKeys.didTurnOnReactionNotifications) != nil {
+            return
+        }
+        transaction.setPreferencesEntry(key: PreferencesKeys.didTurnOnReactionNotifications, value: PreferencesEntry(data: Data()))
+        
+        guard let current = transaction.getPreferencesEntry(key: PreferencesKeys.globalNotifications)?.get(GlobalNotificationSettings.self) else {
+            return
+        }
+        var settings = current.effective
+        guard settings.reactionSettings.messages == .nobody && settings.reactionSettings.stories == .nobody else {
+            return
+        }
+        settings.reactionSettings.messages = .everyone
+        settings.reactionSettings.stories = .everyone
+        transaction.setPreferencesEntry(key: PreferencesKeys.globalNotifications, value: PreferencesEntry(GlobalNotificationSettings(toBeSynchronized: settings, remote: current.remote)))
+        transaction.globalNotificationSettingsUpdated()
+    }
+}
+
 /// The global notification settings: fetched when the account stores none (`fetches`; the core path's refresh machine
 /// does that instead), and the user's edit pushed.
 func managedGlobalNotificationSettings(postbox: Postbox, network: Network, fetches: Bool = true) -> Signal<Void, NoError> {
@@ -101,7 +125,10 @@ func managedGlobalNotificationSettings(postbox: Postbox, network: Network, fetch
         }
     }
     
-    return action
+    return turnOnReactionNotificationsOnce(postbox: postbox)
+    |> mapToSignal { _ -> Signal<Void, NoError> in
+        return action
+    }
 }
 
 /// The five requests of the global notification settings, sent at once.
