@@ -460,11 +460,11 @@ public extension EmojiPagerContentComponent {
             } else if case .status = subject {
                 let resultItem = EmojiPagerContentComponent.Item(
                     animationData: nil,
-                    content: .icon(.premiumStar),
+                    content: .icon(SparkNetwork.hasCustomEmoji ? .stop : .premiumStar), // takes the emoji away; nobody has a star here
                     itemFile: nil,
                     subgroupId: nil,
                     icon: .none,
-                    tintMode: .none
+                    tintMode: SparkNetwork.hasCustomEmoji ? .accent : .none
                 )
                 
                 let groupId = "recent"
