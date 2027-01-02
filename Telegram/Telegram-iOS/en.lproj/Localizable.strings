@@ -12205,6 +12205,7 @@ Sorry for the inconvenience.";
 "EmojiPack.EditName.Title" = "Edit Emoji Pack Name";
 "EmojiPack.Delete.Title" = "Delete Emoji Pack";
 "EmojiPack.Delete.Text" = "This will delete the emoji pack for all users.";
+"EmojiPack.Deleted" = "Emoji pack deleted.";
 "EmojiPack.EmojiAdded" = "Emoji added to **%@**.";
 
 "StickerPack.StickerAdded" = "Sticker added to **%@** sticker set.";

@@ -1203,8 +1203,9 @@ private final class StickerPackContainer: ASDisplayNode {
             items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StickerPack_Delete, textColor: .destructive, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor)
             }, action: { [weak self] c, f in
-                if let self, let (_, _, isInstalled) = self.currentStickerPack {
-                    if isInstalled {
+                if let self, let (info, _, isInstalled) = self.currentStickerPack {
+                    // An own pack of emoji goes for everybody; there is nothing else to choose.
+                    if isInstalled && !info.flags.contains(.isEmoji) {
                         let contextItems: [ContextMenuItem] = [
                             .action(ContextMenuActionItem(text: self.presentationData.strings.StickerPack_Delete_DeleteForEveyone, textColor: .destructive, icon: { _ in return nil }, action: { [weak self] _ ,f in
                                 f(.default)
@@ -1508,9 +1509,16 @@ private final class StickerPackContainer: ASDisplayNode {
         }
         let context = self.context
         let isEmoji = info.flags.contains(.isEmoji)
+        let presentationData = self.presentationData
+        let navigationController = controller.parentNavigationController
         controller.present(textAlertController(context: context, updatedPresentationData: controller.updatedPresentationData, title: isEmoji ? self.presentationData.strings.EmojiPack_Delete_Title : self.presentationData.strings.StickerPack_Delete_Title, text: isEmoji ? self.presentationData.strings.EmojiPack_Delete_Text : self.presentationData.strings.StickerPack_Delete_Text, actions: [TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .destructiveAction, title: self.presentationData.strings.StickerPack_Delete_Delete, action: { [weak self] in
             let _ = (context.engine.stickers.deleteStickerSet(packReference: .id(id: info.id.id, accessHash: info.accessHash))
-            |> deliverOnMainQueue).startStandalone()
+            |> deliverOnMainQueue).startStandalone(completed: { [weak navigationController] in
+                guard isEmoji, let topController = navigationController?.topViewController as? ViewController else {
+                    return
+                }
+                topController.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.EmojiPack_Deleted, timeout: nil, customUndoText: nil), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .window(.root))
+            })
             
             self?.controller?.controllerNode.dismiss()
         })]), in: .window(.root))
@@ -1567,6 +1575,10 @@ private final class StickerPackContainer: ASDisplayNode {
         } else if let (info, _, installed) = self.currentStickerPack {
             if installed, info.flags.contains(.isCreator) && !info.flags.contains(.isEmoji) {
                 self.updateIsEditing(!self.isEditing)
+                return
+            }
+            if installed, info.flags.contains(.isCreator) && info.flags.contains(.isEmoji) {
+                self.presentDeletePack()
                 return
             }
             self.togglePackInstalled()
@@ -2189,7 +2201,7 @@ private final class StickerPackContainer: ASDisplayNode {
                         if info.id.namespace == Namespaces.ItemCollection.CloudStickerPacks {
                             buttonTitle = self.presentationData.strings.StickerPack_RemoveStickerCount(self.itemCount)
                         } else if info.id.namespace == Namespaces.ItemCollection.CloudEmojiPacks {
-                            buttonTitle = self.presentationData.strings.StickerPack_RemoveEmojiCount(self.itemCount)
+                            buttonTitle = info.flags.contains(.isCreator) ? self.presentationData.strings.EmojiPack_Delete_Title : self.presentationData.strings.StickerPack_RemoveEmojiCount(self.itemCount)
                         } else {
                             buttonTitle = self.presentationData.strings.StickerPack_RemoveMaskCount(self.itemCount)
                         }
