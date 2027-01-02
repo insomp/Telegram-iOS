@@ -48,7 +48,8 @@ final class SparkLoginView: UIView {
         self.scrollView.addSubview(self.column)
         
         let width = self.column.widthAnchor.constraint(equalTo: self.scrollView.frameLayoutGuide.widthAnchor, constant: -48.0)
-        width.priority = .defaultHigh
+        // Above the priority with which a long text keeps its width; otherwise the text would push the column over its margins.
+        width.priority = UILayoutPriority(999.0)
         NSLayoutConstraint.activate([
             self.column.topAnchor.constraint(equalTo: self.scrollView.contentLayoutGuide.topAnchor, constant: 24.0),
             self.column.bottomAnchor.constraint(equalTo: self.scrollView.contentLayoutGuide.bottomAnchor, constant: -24.0),
@@ -77,7 +78,23 @@ final class SparkLoginView: UIView {
             if wasAtTop {
                 self.scrollView.contentOffset = CGPoint(x: 0.0, y: -contentInset.top)
             }
+            self.showActiveField()
         }
+    }
+    
+    /// Moves the field that is being edited out from under the keyboard, with the button if there is room for both.
+    private func showActiveField() {
+        guard let field = self.column.arrangedSubviews.first(where: { $0.isFirstResponder }) else {
+            return
+        }
+        self.layoutIfNeeded()
+        let visibleHeight = self.scrollView.bounds.height - self.scrollView.contentInset.top - self.scrollView.contentInset.bottom
+        var rect = self.column.convert(field.frame, to: self.scrollView)
+        let withButton = rect.union(self.column.convert(self.button.frame, to: self.scrollView))
+        if self.button.superview === self.column && withButton.height + 24.0 <= visibleHeight {
+            rect = withButton
+        }
+        self.scrollView.scrollRectToVisible(rect.insetBy(dx: 0.0, dy: -12.0), animated: false)
     }
     
     func addLogo(_ image: UIImage?) {
@@ -116,24 +133,25 @@ final class SparkLoginView: UIView {
     
     /// A box with something to copy; a tap copies `value` and shows `copied` for a moment.
     func addCopyable(_ text: String, value: String, copied: String, large: Bool) {
-        let button = UIButton(type: .system)
+        let label = self.makeLabel(text, font: UIFont.monospacedSystemFont(ofSize: large ? 26.0 : 14.0, weight: large ? .semibold : .regular), color: self.theme.list.itemPrimaryTextColor)
+        label.textAlignment = large ? .center : .natural
+        label.isAccessibilityElement = false
+        label.translatesAutoresizingMaskIntoConstraints = false
+        
+        // Not the title of a UIButton, which places it itself and without these margins.
+        let button = SparkCopyBox()
         button.backgroundColor = self.theme.list.itemInputField.backgroundColor
         button.layer.cornerRadius = 11.0
-        button.contentHorizontalAlignment = large ? .center : .leading
-        button.titleLabel?.numberOfLines = 0
-        button.titleLabel?.lineBreakMode = .byCharWrapping
-        button.titleLabel?.font = UIFont.monospacedSystemFont(ofSize: large ? 26.0 : 14.0, weight: large ? .semibold : .regular)
-        button.setTitleColor(self.theme.list.itemPrimaryTextColor, for: .normal)
-        button.setTitle(text, for: .normal)
-        if let label = button.titleLabel {
-            label.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([
-                label.topAnchor.constraint(equalTo: button.topAnchor, constant: 14.0),
-                label.bottomAnchor.constraint(equalTo: button.bottomAnchor, constant: -14.0),
-                label.leadingAnchor.constraint(greaterThanOrEqualTo: button.leadingAnchor, constant: 14.0),
-                label.trailingAnchor.constraint(lessThanOrEqualTo: button.trailingAnchor, constant: -14.0)
-            ])
-        }
+        button.isAccessibilityElement = true
+        button.accessibilityTraits = .button
+        button.accessibilityLabel = text
+        button.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo: button.topAnchor, constant: 14.0),
+            label.bottomAnchor.constraint(equalTo: button.bottomAnchor, constant: -14.0),
+            label.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 14.0),
+            label.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -14.0)
+        ])
         button.addAction(UIAction(handler: { [weak self] _ in
             UIPasteboard.general.string = value
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -251,5 +269,13 @@ final class SparkLoginView: UIView {
         }, completion: { _ in
             label.removeFromSuperview()
         })
+    }
+}
+
+private final class SparkCopyBox: UIControl {
+    override var isHighlighted: Bool {
+        didSet {
+            self.alpha = self.isHighlighted ? 0.5 : 1.0
+        }
     }
 }
