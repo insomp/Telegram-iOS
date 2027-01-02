@@ -4246,7 +4246,7 @@ Unused sets are archived when you add more.";
 "LogoutOptions.Title" = "Log out";
 "LogoutOptions.AlternativeOptionsSection" = "ALTERNATIVE OPTIONS";
 "LogoutOptions.AddAccountTitle" = "Add another account";
-"LogoutOptions.AddAccountText" = "Set up multiple phone numbers and easily switch between them.";
+"LogoutOptions.AddAccountText" = "Connect other Sidelane accounts and easily switch between them.";
 "LogoutOptions.SetPasscodeTitle" = "Set a Passcode";
 "LogoutOptions.SetPasscodeText" = "Lock the app with a passcode so that others can't open it.";
 "LogoutOptions.ClearCacheTitle" = "Clear Cache";

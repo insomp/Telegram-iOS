@@ -25,11 +25,13 @@ private struct LogoutOptionsItemArguments {
     let changePhoneNumber: () -> Void
     let contactSupport: () -> Void
     let logout: () -> Void
+    let deleteAccount: () -> Void
 }
 
 private enum LogoutOptionsSection: Int32 {
     case options
     case logOut
+    case deleteAccount
 }
 
 private enum LogoutOptionsEntry: ItemListNodeEntry, Equatable {
@@ -41,6 +43,8 @@ private enum LogoutOptionsEntry: ItemListNodeEntry, Equatable {
     case contactSupport(PresentationTheme, String, String)
     case logout(PresentationTheme, String)
     case logoutInfo(PresentationTheme, String)
+    case deleteAccount(PresentationTheme, String)
+    case deleteAccountInfo(PresentationTheme, String)
     
     var section: ItemListSectionId {
         switch self {
@@ -48,6 +52,8 @@ private enum LogoutOptionsEntry: ItemListNodeEntry, Equatable {
                 return LogoutOptionsSection.options.rawValue
             case .logout, .logoutInfo:
                 return LogoutOptionsSection.logOut.rawValue
+            case .deleteAccount, .deleteAccountInfo:
+                return LogoutOptionsSection.deleteAccount.rawValue
         }
     }
     
@@ -69,6 +75,10 @@ private enum LogoutOptionsEntry: ItemListNodeEntry, Equatable {
                 return 6
             case .logoutInfo:
                 return 7
+            case .deleteAccount:
+                return 8
+            case .deleteAccountInfo:
+                return 9
         }
     }
     
@@ -105,13 +115,17 @@ private enum LogoutOptionsEntry: ItemListNodeEntry, Equatable {
                 return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: title, kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: {
                     arguments.logout()
                 })
-            case let .logoutInfo(_, title):
+            case let .logoutInfo(_, title), let .deleteAccountInfo(_, title):
                 return ItemListTextItem(presentationData: presentationData, text: .plain(title), sectionId: self.section)
+            case let .deleteAccount(_, title):
+                return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: title, kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: {
+                    arguments.deleteAccount()
+                })
         }
     }
 }
 
-private func logoutOptionsEntries(presentationData: PresentationData, canAddAccounts: Bool, hasPasscode: Bool) -> [LogoutOptionsEntry] {
+private func logoutOptionsEntries(presentationData: PresentationData, canAddAccounts: Bool, hasPasscode: Bool, hasSupport: Bool) -> [LogoutOptionsEntry] {
     var entries: [LogoutOptionsEntry] = []
     entries.append(.alternativeHeader(presentationData.theme, presentationData.strings.LogoutOptions_AlternativeOptionsSection))
     if canAddAccounts {
@@ -121,8 +135,13 @@ private func logoutOptionsEntries(presentationData: PresentationData, canAddAcco
         entries.append(.setPasscode(presentationData.theme, presentationData.strings.LogoutOptions_SetPasscodeTitle, presentationData.strings.LogoutOptions_SetPasscodeText))
     }
     entries.append(.clearCache(presentationData.theme, presentationData.strings.LogoutOptions_ClearCacheTitle, presentationData.strings.LogoutOptions_ClearCacheText))
+    if hasSupport {
+        entries.append(.contactSupport(presentationData.theme, presentationData.strings.LogoutOptions_ContactSupportTitle, presentationData.strings.LogoutOptions_ContactSupportText))
+    }
     entries.append(.logout(presentationData.theme, presentationData.strings.LogoutOptions_LogOut))
     entries.append(.logoutInfo(presentationData.theme, presentationData.strings.LogoutOptions_LogOutInfo))
+    entries.append(.deleteAccount(presentationData.theme, presentationData.strings.PrivacySettings_DeleteAccountNow))
+    entries.append(.deleteAccountInfo(presentationData.theme, presentationData.strings.PrivacySettings_DeleteAccountHelp))
     return entries
 }
 
@@ -130,10 +149,19 @@ public func logoutOptionsController(context: AccountContext, navigationControlle
     var pushControllerImpl: ((ViewController) -> Void)?
     var presentControllerImpl: ((ViewController, Any?) -> Void)?
     var replaceTopControllerImpl: ((ViewController) -> Void)?
+    var replaceWithModalImpl: ((ViewController) -> Void)?
     var dismissImpl: (() -> Void)?
     
     let supportPeerDisposable = MetaDisposable()
     let logoutConfirmationDisposable = MetaDisposable()
+    let deleteAccountDisposable = MetaDisposable()
+    
+    // Whether deleting the account has to ask for a password. Asked now, so that the answer is there when it is needed.
+    let twoStepAuthData = Promise<TwoStepVerificationAccessConfiguration>()
+    twoStepAuthData.set(context.engine.auth.twoStepVerificationConfiguration()
+    |> map { value -> TwoStepVerificationAccessConfiguration in
+        return TwoStepVerificationAccessConfiguration(configuration: value, password: nil)
+    })
     
     let arguments = LogoutOptionsItemArguments(addAccount: {
         let _ = (activeAccountsAndPeers(context: context)
@@ -231,6 +259,12 @@ public func logoutOptionsController(context: AccountContext, navigationControlle
             ], parseMarkdown: true)
             presentControllerImpl?(alertController, nil)
         }))
+    }, deleteAccount: {
+        deleteAccountDisposable.set((twoStepAuthData.get()
+        |> take(1)
+        |> deliverOnMainQueue).start(next: { twoStepAuthData in
+            replaceWithModalImpl?(deleteAccountDataController(context: context, mode: .peers, twoStepAuthData: twoStepAuthData))
+        }))
     })
         
     let signal = combineLatest(queue: .mainQueue(),
@@ -246,19 +280,26 @@ public func logoutOptionsController(context: AccountContext, navigationControlle
                 break
         }
         
+        var hasSupport = false
+        if let data = context.currentAppConfiguration.with({ $0 }).data, let isOpen = data["support_open"] as? Bool {
+            hasSupport = isOpen
+        }
+        
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(presentationData.strings.LogoutOptions_Title), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: logoutOptionsEntries(presentationData: presentationData, canAddAccounts: canAddAccounts, hasPasscode: hasPasscode), style: .blocks)
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: logoutOptionsEntries(presentationData: presentationData, canAddAccounts: canAddAccounts, hasPasscode: hasPasscode, hasSupport: hasSupport), style: .blocks)
         
         return (controllerState, (listState, arguments))
     }
     |> afterDisposed {
         logoutConfirmationDisposable.dispose()
+        deleteAccountDisposable.dispose()
     }
     
     let controller = ItemListController(context: context, state: signal, tabBarItem: nil)
     controller.navigationPresentation = .modal
     controller.didDisappear = { _ in
         logoutConfirmationDisposable.set(nil)
+        deleteAccountDisposable.set(nil)
     }
     pushControllerImpl = { [weak navigationController] value in
         navigationController?.pushViewController(value, animated: false)
@@ -268,6 +309,16 @@ public func logoutOptionsController(context: AccountContext, navigationControlle
     }
     replaceTopControllerImpl = { [weak navigationController] c in
         navigationController?.replaceTopController(c, animated: true)
+    }
+    replaceWithModalImpl = { [weak navigationController, weak controller] c in
+        // As deleteAccountOptionsController does it: this page goes once the next one is there.
+        navigationController?.pushViewController(c, completion: { [weak navigationController, weak controller, weak c] in
+            if let navigationController {
+                let controllers = navigationController.viewControllers.filter { $0 !== controller }
+                c?.navigationPresentation = .modal
+                navigationController.setViewControllers(controllers, animated: false)
+            }
+        })
     }
     dismissImpl = { [weak controller] in
         let _ = controller?.dismiss()
