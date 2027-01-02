@@ -276,11 +276,10 @@ public func deleteAccountOptionsController(context: AccountContext, navigationCo
     }, deleteChats: {
         context.engine.accountData.addAppLogEvent(type: "deactivate.options_delete_chats_tap")
         
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        
-        var faqUrl = presentationData.strings.DeleteAccount_DeleteMessagesURL
-        if faqUrl == "DeleteAccount.DeleteMessagesURL" || faqUrl.isEmpty {
-            faqUrl = SparkNetwork.webUrl
+        // The questions and answers of this server, when it has a page for them.
+        var faqUrl = SparkNetwork.webUrl
+        if let data = context.currentAppConfiguration.with({ $0 }).data, let url = data["faq_url"] as? String, !url.isEmpty {
+            faqUrl = url
         }
         let resolvedUrl = resolveInstantViewUrl(account: context.account, url: faqUrl)
         |> mapToSignal { result -> Signal<ResolvedUrl, NoError> in

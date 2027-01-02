@@ -7943,8 +7943,8 @@ Sorry for the inconvenience.";
 "DeleteAccount.Options.ChangePhoneNumberText" = "Move your contacts, chats and media to a new number.";
 
 "DeleteAccount.Options.AddAccountTitle" = "Add Another Account";
-"DeleteAccount.Options.AddAccountText" = "You can use up to 3 accounts in one app at the same time.";
-"DeleteAccount.Options.AddAccountPremiumText" = "You can use up to 4 accounts in one app at the same time.";
+"DeleteAccount.Options.AddAccountText" = "You can use up to 10 accounts in one app at the same time.";
+"DeleteAccount.Options.AddAccountPremiumText" = "You can use up to 10 accounts in one app at the same time.";
 
 "DeleteAccount.Options.ChangePrivacyTitle" = "Change Your Privacy Settings";
 "DeleteAccount.Options.ChangePrivacyText" = "Choose who exactly can see which of your info.";
