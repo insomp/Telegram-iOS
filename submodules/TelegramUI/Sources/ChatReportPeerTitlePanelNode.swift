@@ -358,6 +358,10 @@ final class ChatReportPeerTitlePanelNode: ChatTitleAccessoryPanelNode {
         }
         
         let fileId = emojiStatus.fileId
+        if SparkNetwork.hasCustomEmoji {
+            (self.interfaceInteraction?.chatController() as? ChatControllerImpl)?.openEmojiPack(fileId: fileId)
+            return
+        }
         let source: Signal<PremiumSource, NoError> = self.emojiStatusFileAndPackTitle.get()
         |> take(1)
         |> map { emojiStatusFileAndPack -> PremiumSource in

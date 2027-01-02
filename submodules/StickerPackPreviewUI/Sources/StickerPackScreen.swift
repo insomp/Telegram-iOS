@@ -829,7 +829,7 @@ private final class StickerPackContainer: ASDisplayNode {
         return context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: accountPeerId))
         |> map { peer -> Bool in
             var hasPremium = false
-            if case let .user(user) = peer, user.isPremium {
+            if case let .user(user) = peer, user.canUseEmoji {
                 hasPremium = true
             }
             return hasPremium
@@ -968,6 +968,15 @@ private final class StickerPackContainer: ASDisplayNode {
                 copyEmoji(file)
                 f(.default)
             })))
+            
+            if let (info, _, _) = strongSelf.currentStickerPack, info.flags.contains(.isCreator), info.flags.contains(.isEmoji) {
+                menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.Stickers_Delete, textColor: .destructive, icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor)
+                }, action: { [weak self] _, f in
+                    f(.default)
+                    self?.deleteEmoji(file)
+                })))
+            }
             
             if menuItems.isEmpty {
                 return nil
@@ -1172,9 +1181,9 @@ private final class StickerPackContainer: ASDisplayNode {
             }
         })))
         
-        if let (info, packItems, _) = self.currentStickerPack, info.flags.contains(.isCreator) && !info.flags.contains(.isEmoji) {
+        if let (info, packItems, _) = self.currentStickerPack, info.flags.contains(.isCreator) {
             items.append(.separator)
-            if packItems.count > 0 {
+            if packItems.count > 0 && !info.flags.contains(.isEmoji) {
                 items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StickerPack_Reorder, icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/ReorderItems"), color: theme.contextMenu.primaryColor)
                 }, action: { [weak self] _, f in
@@ -1216,19 +1225,6 @@ private final class StickerPackContainer: ASDisplayNode {
                 }
             })))
             
-            items.append(.separator)
-            
-            items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StickerPack_EditInfo, textLayout: .multiline, textFont: .small, parseMarkdown: true, icon: { _ in
-                return nil
-            }, action: { [weak self] _, f in
-                f(.default)
-
-                guard let self, let controller = self.controller else {
-                    return
-                }
-                
-                controller.controllerNode.openMention("stickers")
-            })))
         }
         
         let contextController = makeContextController(
@@ -1466,7 +1462,7 @@ private final class StickerPackContainer: ASDisplayNode {
         }
         let context = self.context
         var dismissImpl: (() -> Void)?
-        let controller = stickerPackEditTitleAlertScreen(context: context, title: self.presentationData.strings.StickerPack_EditName_Title, text: self.presentationData.strings.StickerPack_EditName_Text, placeholder: self.presentationData.strings.ImportStickerPack_NamePlaceholder, actionTitle: presentationData.strings.Common_Done, value: self.updatedTitle ?? info.title, maxLength: 64, apply: { [weak self] title in
+        let controller = stickerPackEditTitleAlertScreen(context: context, title: info.flags.contains(.isEmoji) ? self.presentationData.strings.EmojiPack_EditName_Title : self.presentationData.strings.StickerPack_EditName_Title, text: self.presentationData.strings.StickerPack_EditName_Text, placeholder: self.presentationData.strings.ImportStickerPack_NamePlaceholder, actionTitle: presentationData.strings.Common_Done, value: self.updatedTitle ?? info.title, maxLength: 64, apply: { [weak self] title in
             guard let self, let title else {
                 return
             }
@@ -1484,12 +1480,35 @@ private final class StickerPackContainer: ASDisplayNode {
         self.controller?.present(controller, in: .window(.root))
     }
     
+    /// Takes an emoji out of a pack of one's own. Without any emoji left the pack goes as well.
+    private func deleteEmoji(_ file: TelegramMediaFile) {
+        guard let controller = self.controller, let (info, items, installed) = self.currentStickerPack else {
+            return
+        }
+        let updatedItems = items.filter { $0.file.fileId != file.fileId }
+        if updatedItems.isEmpty {
+            self.presentDeletePack()
+            return
+        }
+        let _ = self.context.engine.stickers.deleteStickerFromStickerSet(sticker: .stickerPack(stickerPack: .id(id: info.id.id, accessHash: info.accessHash), media: file)).startStandalone()
+        
+        self.currentStickerPack = (info, updatedItems, installed)
+        let previousEntries = self.currentEntries
+        let entries: [StickerPackPreviewGridEntry] = [.emojis(index: 0, stableId: 0, info: info, items: updatedItems, title: nil, isInstalled: nil)]
+        self.currentEntries = entries
+        if let (layout, _, _, _) = self.validLayout {
+            self.updateLayout(layout: layout, transition: .immediate)
+        }
+        self.enqueueTransaction(StickerPackPreviewGridTransaction(previousList: previousEntries, list: entries, context: self.context, interaction: self.interaction, theme: self.presentationData.theme, strings: self.presentationData.strings, animationCache: controller.animationCache, animationRenderer: controller.animationRenderer, scrollToItem: nil, isEditable: false, isEditing: false))
+    }
+    
     private func presentDeletePack() {
         guard let controller = self.controller, let (info, _, _) = self.currentStickerPack else {
             return
         }
         let context = self.context
-        controller.present(textAlertController(context: context, updatedPresentationData: controller.updatedPresentationData, title: self.presentationData.strings.StickerPack_Delete_Title, text: self.presentationData.strings.StickerPack_Delete_Text, actions: [TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .destructiveAction, title: self.presentationData.strings.StickerPack_Delete_Delete, action: { [weak self] in
+        let isEmoji = info.flags.contains(.isEmoji)
+        controller.present(textAlertController(context: context, updatedPresentationData: controller.updatedPresentationData, title: isEmoji ? self.presentationData.strings.EmojiPack_Delete_Title : self.presentationData.strings.StickerPack_Delete_Title, text: isEmoji ? self.presentationData.strings.EmojiPack_Delete_Text : self.presentationData.strings.StickerPack_Delete_Text, actions: [TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .destructiveAction, title: self.presentationData.strings.StickerPack_Delete_Delete, action: { [weak self] in
             let _ = (context.engine.stickers.deleteStickerSet(packReference: .id(id: info.id.id, accessHash: info.accessHash))
             |> deliverOnMainQueue).startStandalone()
             

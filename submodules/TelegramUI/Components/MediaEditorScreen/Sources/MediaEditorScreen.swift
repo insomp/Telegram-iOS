@@ -7954,6 +7954,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         
         let resource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max))
         let thumbnailResource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max))
+        let emojiResource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max))
         
         var isVideo = false
         if mediaEditor.resultIsVideo {
@@ -7967,9 +7968,15 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             if let thumbnailImage = generateScaledImage(image: image, size: CGSize(width: 320.0, height: 320.0), opaque: false, scale: 1.0), let data = try? WebP.convert(toWebP: thumbnailImage, quality: 90.0) {
                 self.context.engine.resources.storeResourceData(id: EngineMediaResource.Id(thumbnailResource.id), data: data, synchronous: true)
             }
+            // Much smaller for a pack of emoji: one is shown next to text.
+            if !isVideo, let emojiImage = generateScaledImage(image: image, size: emojiStickerSize, opaque: false, scale: 1.0), let data = try? WebP.convert(toWebP: emojiImage, quality: 95.0) {
+                self.context.engine.resources.storeResourceData(id: EngineMediaResource.Id(emojiResource.id), data: data, synchronous: true)
+            }
             imagesReady.set(true)
         }
         var file = stickerFile(resource: resource, thumbnailResource: thumbnailResource, size: Int64(0), dimensions: PixelDimensions(image.size), duration: self.preferredStickerDuration(), isVideo: isVideo)
+        
+        let emojiFile = isVideo ? file : stickerFile(resource: emojiResource, thumbnailResource: nil, size: Int64(0), dimensions: PixelDimensions(emojiStickerSize), duration: nil, isVideo: false)
         
         var menuItems: [ContextMenuItem] = []
         var hasEmojiSelection = true
@@ -8050,17 +8057,27 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                     
                     contextItems.append(.action(ContextMenuActionItem(text: presentationData.strings.MediaEditor_CreateNewPack, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/AddCircle"), color: theme.contextMenu.primaryColor) }, iconPosition: .left, action: { [weak self] _, f in
                         if let self {
-                            self.presentCreateStickerPack(file: file, completion: {
+                            self.presentCreateStickerPack(file: file, emoji: false, completion: {
                                 f(.default)
                             })
                         }
                     })))
+                    if SparkNetwork.hasCustomEmoji {
+                        contextItems.append(.action(ContextMenuActionItem(text: presentationData.strings.MediaEditor_CreateNewEmojiPack, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Smile"), color: theme.contextMenu.primaryColor) }, iconPosition: .left, action: { [weak self] _, f in
+                            if let self {
+                                self.presentCreateStickerPack(file: emojiFile, emoji: true, completion: {
+                                    f(.default)
+                                })
+                            }
+                        })))
+                    }
                               
                     contextItems.append(.custom(StickerPackListContextItem(context: self.context, packs: self.myStickerPacks, packSelected: { [weak self] pack in
                         guard let self else {
                             return true
                         }
-                        if pack.count >= 120 {
+                        let isEmoji = pack.flags.contains(.isEmoji)
+                        if pack.count >= (isEmoji ? 200 : 120) {
                             let controller = UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.MediaEditor_StickersTooMuch, timeout: nil, customUndoText: nil), elevatedLayout: false, position: .top, animateInAsReplacement: false, action: { _ in
                                 return false
                             })
@@ -8075,7 +8092,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                 guard let self else {
                                     return
                                 }
-                                self.uploadSticker(file, action: .addToStickerPack(pack: .id(id: pack.id.id, accessHash: pack.accessHash), title: pack.title))
+                                self.uploadSticker(isEmoji ? emojiFile : file, action: .addToStickerPack(pack: .id(id: pack.id.id, accessHash: pack.accessHash), title: pack.title, emoji: isEmoji))
                             })
                             return true
                         }
@@ -8223,18 +8240,18 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
     
     private enum StickerAction {
         case addToFavorites
-        case createStickerPack(title: String)
-        case addToStickerPack(pack: StickerPackReference, title: String)
+        case createStickerPack(title: String, emoji: Bool)
+        case addToStickerPack(pack: StickerPackReference, title: String, emoji: Bool)
         case upload
         case update
         case send
     }
     
-    private func presentCreateStickerPack(file: TelegramMediaFile, completion: @escaping () -> Void) {
+    private func presentCreateStickerPack(file: TelegramMediaFile, emoji: Bool, completion: @escaping () -> Void) {
         let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }.withUpdated(theme: defaultDarkColorPresentationTheme)
         
         var dismissImpl: (() -> Void)?
-        let controller = stickerPackEditTitleAlertScreen(context: self.context, forceDark: true, title: presentationData.strings.MediaEditor_NewStickerPack_Title, text: presentationData.strings.MediaEditor_NewStickerPack_Text, placeholder: presentationData.strings.ImportStickerPack_NamePlaceholder, actionTitle: presentationData.strings.Common_Done, value: nil, maxLength: 64, apply: { [weak self] title in
+        let controller = stickerPackEditTitleAlertScreen(context: self.context, forceDark: true, title: emoji ? presentationData.strings.MediaEditor_CreateNewEmojiPack : presentationData.strings.MediaEditor_NewStickerPack_Title, text: emoji ? presentationData.strings.MediaEditor_NewEmojiPack_Text : presentationData.strings.MediaEditor_NewStickerPack_Text, placeholder: presentationData.strings.ImportStickerPack_NamePlaceholder, actionTitle: presentationData.strings.Common_Done, value: nil, maxLength: 64, apply: { [weak self] title in
             guard let self else {
                 return
             }
@@ -8242,7 +8259,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             completion()
             
             if let title {
-                self.uploadSticker(file, action: .createStickerPack(title: title))
+                self.uploadSticker(file, action: .createStickerPack(title: title, emoji: emoji))
             }
         }, cancel: {})
         dismissImpl = { [weak controller] in
@@ -8254,10 +8271,17 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
     private let stickerUploadDisposable = MetaDisposable()
     private func uploadSticker(_ file: TelegramMediaFile, action: StickerAction) {
         let context = self.context
-        let dimensions = PixelDimensions(width: 512, height: 512)
         let duration = file.duration
         let mimeType = file.mimeType
         let isVideo = file.mimeType == "video/webm"
+        var isEmoji = false
+        switch action {
+        case let .createStickerPack(_, emoji), let .addToStickerPack(_, _, emoji):
+            isEmoji = emoji
+        default:
+            break
+        }
+        let dimensions = isEmoji && !isVideo ? PixelDimensions(emojiStickerSize) : PixelDimensions(width: 512, height: 512)
         let emojis = self.effectiveStickerEmoji()
         
         var isUpdate = false
@@ -8341,7 +8365,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                     |> map { _ in
                                         return (status, nil)
                                     }
-                                case let .createStickerPack(title):
+                                case let .createStickerPack(title, emoji):
                                     let sticker = ImportSticker(
                                         resource: .standalone(resource: rawResource),
                                         emojis: emojis,
@@ -8350,7 +8374,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                         mimeType: mimeType,
                                         keywords: ""
                                     )
-                                    return context.engine.stickers.createStickerSet(title: title, shortName: "", stickers: [sticker], thumbnail: nil, type: .stickers(content: .image), software: nil)
+                                    return context.engine.stickers.createStickerSet(title: title, shortName: "", stickers: [sticker], thumbnail: nil, type: emoji ? .emoji(content: .image, textColored: false) : .stickers(content: .image), software: nil)
                                     |> `catch` { _ -> Signal<CreateStickerSetStatus, UploadStickerError> in
                                         return .fail(.generic)
                                     }
@@ -8361,7 +8385,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                             return .complete()
                                         }
                                     }
-                                case let .addToStickerPack(pack, title):
+                                case let .addToStickerPack(pack, title, _):
                                     let sticker = ImportSticker(
                                         resource: .standalone(resource: rawResource),
                                         emojis: emojis,
@@ -8437,7 +8461,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                         (navigationController.viewControllers.last as? ViewController)?.present(controller, in: .window(.root))
                                         
                                         Queue.mainQueue().after(0.1) {
-                                            controller.present(UndoOverlayController(presentationData: presentationData, content: .sticker(context: self.context, file: file, loop: true, title: nil, text: presentationData.strings.StickerPack_StickerAdded(packTitle).string, undoText: nil, customAction: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                                            controller.present(UndoOverlayController(presentationData: presentationData, content: .sticker(context: self.context, file: file, loop: true, title: nil, text: isEmoji ? presentationData.strings.EmojiPack_EmojiAdded(packTitle).string : presentationData.strings.StickerPack_StickerAdded(packTitle).string, undoText: nil, customAction: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                                         }
                                     }
                                 }
@@ -9439,6 +9463,9 @@ extension MediaScrubberComponent.Track {
         )
     }
 }
+
+/// How large the picture of an emoji that somebody makes is, as in Telegram.
+private let emojiStickerSize = CGSize(width: 100.0, height: 100.0)
 
 private func stickerFile(resource: TelegramMediaResource, thumbnailResource: TelegramMediaResource?, size: Int64, dimensions: PixelDimensions, duration: Double?, isVideo: Bool) -> TelegramMediaFile {
     var fileAttributes: [TelegramMediaFileAttribute] = []

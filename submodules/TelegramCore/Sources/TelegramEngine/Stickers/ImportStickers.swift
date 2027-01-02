@@ -305,7 +305,7 @@ func _internal_renameStickerSetWithResult(account: Account, packReference: Stick
             return .complete()
         }
         return account.postbox.transaction { transaction -> Bool in
-            let collectionNamespace = Namespaces.ItemCollection.CloudStickerPacks
+            let collectionNamespace = info.id.namespace
             var currentInfos = transaction.getItemCollectionsInfos(namespace: collectionNamespace).map { $0.1 as! StickerPackCollectionInfo }
             if let index = currentInfos.firstIndex(where: { $0.id == info.id }) {
                 currentInfos[index] = info
@@ -336,6 +336,7 @@ func _internal_deleteStickerSet(account: Account, packReference: StickerPackRefe
             
             if case let .id(id, _) = packReference {
                 transaction.removeItemCollection(collectionId: ItemCollectionId(namespace: Namespaces.ItemCollection.CloudStickerPacks, id: id))
+                transaction.removeItemCollection(collectionId: ItemCollectionId(namespace: Namespaces.ItemCollection.CloudEmojiPacks, id: id))
             }
         }
         |> castError(DeleteStickerSetError.self)

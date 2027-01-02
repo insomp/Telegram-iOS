@@ -2052,7 +2052,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             }
             var hasPremium = false
             if case let .user(user) = peer {
-                hasPremium = user.isPremium
+                hasPremium = user.canUseEmoji
             }
             return (reactionSettings.effectiveQuickReaction(hasPremium: hasPremium), areStarsEnabled)
         }

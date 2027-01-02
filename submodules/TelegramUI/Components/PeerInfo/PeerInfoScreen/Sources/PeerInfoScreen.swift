@@ -2369,6 +2369,13 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 }
                 previousTimestamp = currentTimestamp
                 
+                if SparkNetwork.hasCustomEmoji {
+                    if let peerStatus {
+                        strongSelf.openEmojiPack(fileId: peerStatus.fileId)
+                    }
+                    return
+                }
+                
                 let premiumConfiguration = PremiumConfiguration.with(appConfiguration: strongSelf.context.currentAppConfiguration.with { $0 })
                 guard !premiumConfiguration.isPremiumDisabled else {
                     return
@@ -2462,7 +2469,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 }
                 
                 let premiumConfiguration = PremiumConfiguration.with(appConfiguration: strongSelf.context.currentAppConfiguration.with { $0 })
-                guard !premiumConfiguration.isPremiumDisabled else {
+                guard SparkNetwork.hasCustomEmoji || !premiumConfiguration.isPremiumDisabled else {
                     return
                 }
                 
@@ -5493,6 +5500,22 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         dismissCalendarScreen = { [weak calendarScreen] in
             calendarScreen?.dismiss(completion: nil)
         }
+    }
+    
+    /// The pack that an emoji belongs to, if it is known.
+    func openEmojiPack(fileId: Int64) {
+        let _ = (self.context.engine.stickers.resolveInlineStickers(fileIds: [fileId])
+        |> deliverOnMainQueue).startStandalone(next: { [weak self] files in
+            guard let self, let file = files[fileId] else {
+                return
+            }
+            for attribute in file.attributes {
+                if case let .CustomEmoji(_, _, _, packReference) = attribute, let packReference {
+                    self.presentEmojiList(packReference: packReference)
+                    break
+                }
+            }
+        })
     }
     
     func presentEmojiList(packReference: StickerPackReference) {

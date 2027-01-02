@@ -187,7 +187,7 @@ extension ChatControllerImpl {
                                     hasTrending: false,
                                     topReactionItems: reactionItems,
                                     areUnicodeEmojiEnabled: false,
-                                    areCustomEmojiEnabled: !premiumConfiguration.isPremiumDisabled,
+                                    areCustomEmojiEnabled: SparkNetwork.hasCustomEmoji || !premiumConfiguration.isPremiumDisabled,
                                     chatPeerId: self.chatLocation.peerId,
                                     selectedItems: selectedReactions.files
                                 )
@@ -235,7 +235,7 @@ extension ChatControllerImpl {
                 }
                 let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
                 
-                if !emojiFileIds.isEmpty && !premiumConfiguration.isPremiumDisabled {
+                if !emojiFileIds.isEmpty && (SparkNetwork.hasCustomEmoji || !premiumConfiguration.isPremiumDisabled) {
                     tip = .animatedEmoji(text: nil, arguments: nil, file: nil, action: nil)
                     actions.tip = tip
                     
@@ -536,7 +536,7 @@ extension ChatControllerImpl {
                             if removedReaction == nil, case .custom = chosenReaction {
                                 if let peer = self.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, case .broadcast = peer.info {
                                 } else {
-                                    if !self.presentationInterfaceState.isPremium {
+                                    if !SparkNetwork.hasCustomEmoji && !self.presentationInterfaceState.isPremium {
                                         controller?.premiumReactionsSelected?()
                                         return
                                     }

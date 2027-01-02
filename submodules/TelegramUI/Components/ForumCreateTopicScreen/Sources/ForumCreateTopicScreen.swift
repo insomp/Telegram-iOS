@@ -533,7 +533,7 @@ private final class ForumCreateTopicScreenComponent: CombinedComponent {
                 guard case let .user(user) = peer else {
                     return false
                 }
-                return user.isPremium
+                return user.canUseEmoji
             }
             |> distinctUntilChanged).start(next: { [weak self] hasPremium in
                 self?.hasPremium = hasPremium

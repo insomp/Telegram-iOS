@@ -5199,7 +5199,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         return context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: accountPeerId))
         |> map { peer -> Bool in
             var hasPremium = false
-            if case let .user(user) = peer, user.isPremium {
+            if case let .user(user) = peer, user.canUseEmoji {
                 hasPremium = true
             }
             return hasPremium

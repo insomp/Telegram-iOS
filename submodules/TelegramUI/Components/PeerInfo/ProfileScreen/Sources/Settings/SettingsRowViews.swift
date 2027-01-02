@@ -263,6 +263,7 @@ func settingsFacts(data: PeerInfoScreenData, context: AccountContext) -> Setting
     var f = SettingsFacts()
     if case let .user(user) = data.peer {
         f.isPremium = user.isPremium
+        f.canUseEmoji = user.canUseEmoji
         f.hasEmojiStatus = user.emojiStatus != nil
     }
     f.hasPhoto = !(data.peer?.profileImageRepresentations.isEmpty ?? true)

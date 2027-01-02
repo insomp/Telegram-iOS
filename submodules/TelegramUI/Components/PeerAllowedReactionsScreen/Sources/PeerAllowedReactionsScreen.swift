@@ -678,7 +678,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                         guard case let .user(user) = peer else {
                                             return false
                                         }
-                                        return user.isPremium
+                                        return user.canUseEmoji
                                     }
                                     |> distinctUntilChanged
                                     
@@ -1031,7 +1031,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     guard let self else {
                         return
                     }
-                    self.boostStatus = boostStatus
+                    self.boostStatus = SparkNetwork.hasCustomEmoji ? nil : boostStatus // nothing needs boosts here
                     if !self.isUpdating {
                         self.state?.updated(transition: .immediate)
                     }

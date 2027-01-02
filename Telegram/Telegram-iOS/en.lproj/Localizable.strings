@@ -5674,7 +5674,7 @@ Sorry for the inconvenience.";
 "Stats.GroupShowMoreTopInviters_any" = "Show %@ More";
 
 "Settings.AddAnotherAccount" = "Add Another Account";
-"Settings.AddAnotherAccount.Help" = "You can add up to three accounts with different phone numbers.";
+"Settings.AddAnotherAccount.Help" = "You can add up to ten accounts.";
 
 "ProfilePhoto.OpenGallery" = "Open Gallery";
 "ProfilePhoto.SearchWeb" = "Search Web";
@@ -7926,7 +7926,7 @@ Sorry for the inconvenience.";
 
 "Settings.Premium" = "Sidelane Premium";
 
-"Settings.AddAnotherAccount.PremiumHelp" = "You can add up to four accounts with different phone numbers.";
+"Settings.AddAnotherAccount.PremiumHelp" = "You can add up to ten accounts.";
 
 "Stickers.TrendingPremiumStickers" = "Trending Premium Stickers";
 
@@ -12201,6 +12201,11 @@ Sorry for the inconvenience.";
 "StickerPack.Delete.Text" = "This will delete the sticker set for all users.";
 "StickerPack.Delete.Delete" = "Delete";
 
+"EmojiPack.EditName.Title" = "Edit Emoji Pack Name";
+"EmojiPack.Delete.Title" = "Delete Emoji Pack";
+"EmojiPack.Delete.Text" = "This will delete the emoji pack for all users.";
+"EmojiPack.EmojiAdded" = "Emoji added to **%@**.";
+
 "StickerPack.StickerAdded" = "Sticker added to **%@** sticker set.";
 "StickerPack.StickerUpdated" = "Sticker updated.";
 
@@ -12218,6 +12223,10 @@ Sorry for the inconvenience.";
 "MediaEditor.ReplaceSticker" = "Replace Sticker";
 "MediaEditor.AddToStickerPack" = "Add to Sticker Set";
 "MediaEditor.SetAsIntroSticker" = "Set as Greeting Sticker";
+
+"MediaEditor.CreateNewEmojiPack" = "New Emoji Pack";
+"MediaEditor.EmojiPackInList" = "%@ (emoji)";
+"MediaEditor.NewEmojiPack.Text" = "Choose a name for your emoji pack.";
 
 "MediaEditor.NewStickerPack.Title" = "New Sticker Set";
 "MediaEditor.NewStickerPack.Text" = "Choose a name for your sticker set.";

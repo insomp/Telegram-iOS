@@ -49,7 +49,7 @@ private final class StickerPackListContextItemNode: ASDisplayNode, ContextMenuCu
         
         var i = 0
         for (pack, topItem) in item.packs {
-            if pack.flags.contains(.isEmoji) {
+            if pack.flags.contains(.isEmoji) && !SparkNetwork.hasCustomEmoji {
                 continue
             }
             let thumbSize = CGSize(width: 24.0, height: 24.0)
@@ -75,7 +75,7 @@ private final class StickerPackListContextItemNode: ASDisplayNode, ContextMenuCu
                 thumbnailIconSource = nil
             }
 
-            let action = ContextMenuActionItem(text: pack.title, textLayout: .singleLine, icon: { _ in nil }, iconSource: thumbnailIconSource, iconPosition: .left, action: { _, f in
+            let action = ContextMenuActionItem(text: pack.flags.contains(.isEmoji) ? presentationData.strings.MediaEditor_EmojiPackInList(pack.title).string : pack.title, textLayout: .singleLine, icon: { _ in nil }, iconSource: thumbnailIconSource, iconPosition: .left, action: { _, f in
                 if item.packSelected(pack) {
                     f(.dismissWithoutContent)
                 }

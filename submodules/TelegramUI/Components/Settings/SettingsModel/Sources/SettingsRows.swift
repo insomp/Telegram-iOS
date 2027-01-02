@@ -139,6 +139,8 @@ public enum SettingsRow: Equatable {
 public struct SettingsFacts: Equatable {
     /// The account's peer is Premium: the emoji status and colour rows.
     public var isPremium: Bool = false
+    /// The emoji next to the name is for everybody, or for Premium only.
+    public var canUseEmoji: Bool = false
     public var hasEmojiStatus: Bool = false
     public var hasPhoto: Bool = false
     public var hasUsername: Bool = true
@@ -178,7 +180,7 @@ public func settingsSections(_ f: SettingsFacts) -> [(section: SettingsSection, 
     var rows: [SettingsSection: [SettingsRow]] = [:]
 
     var edit: [SettingsRow] = []
-    if f.isPremium {
+    if f.canUseEmoji {
         edit.append(.setEmojiStatus(hasStatus: f.hasEmojiStatus))
         edit.append(.profileColor)
     }
@@ -261,21 +263,12 @@ public struct SettingsAccountKind: Equatable {
     }
 }
 
-/// Today's Add Account limit (`PeerInfoScreenSettingsActions.swift`, `.addAccount`): 3 accounts, or 4 when this account
-/// (outside the test environment) or any other non-test account is Premium; test accounts are not counted. `count` is
-/// what the limit screen shows.
+/// Today's Add Account limit (`PeerInfoScreenSettingsActions.swift`, `.addAccount`): `maximumNumberOfAccounts` of
+/// `AccountUtils`, the same with and without Premium; test accounts are not counted. `count` is what the limit screen
+/// shows.
 public func settingsAddAccountLimit(current: SettingsAccountKind, others: [SettingsAccountKind]) -> (count: Int, limit: Int, reached: Bool) {
-    var limit = 3
-    if current.isPremium && !current.isTest {
-        limit = 4
-    }
-    var count = 1
-    for other in others where !other.isTest {
-        if other.isPremium {
-            limit = 4
-        }
-        count += 1
-    }
+    let limit = 10
+    let count = 1 + others.filter({ !$0.isTest }).count
     return (count, limit, count >= limit)
 }
 

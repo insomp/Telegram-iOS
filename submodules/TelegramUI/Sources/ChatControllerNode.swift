@@ -5613,7 +5613,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                     guard let self else {
                         return false
                     }
-                    if self.context.isPremium {
+                    if SparkNetwork.hasCustomEmoji || self.context.isPremium {
                         return true
                     }
                     guard let file else {

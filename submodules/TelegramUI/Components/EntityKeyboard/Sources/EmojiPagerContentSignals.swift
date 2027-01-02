@@ -21,7 +21,7 @@ public extension EmojiPagerContentComponent {
                 guard case let .user(user) = peer else {
                     return false
                 }
-                return user.isPremium
+                return user.canUseEmoji
             }
             |> distinctUntilChanged
         }
@@ -1315,7 +1315,8 @@ public extension EmojiPagerContentComponent {
                 skippedCollectionIds.insert(supergroupId)
             }
             
-            if !hasPremium {
+            // The plain ones stay first where everybody has the others.
+            if !hasPremium || SparkNetwork.hasCustomEmoji {
                 maybeAppendUnicodeEmoji()
             }
                         
@@ -1515,7 +1516,7 @@ public extension EmojiPagerContentComponent {
                 }
             }
             
-            if hasPremium {
+            if hasPremium && !SparkNetwork.hasCustomEmoji {
                 maybeAppendUnicodeEmoji()
             }
                         

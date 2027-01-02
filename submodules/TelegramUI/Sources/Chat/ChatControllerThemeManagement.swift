@@ -341,6 +341,22 @@ extension ChatControllerImpl {
         self.present(actionSheet, in: .window(.root))
     }
     
+    /// The pack that an emoji next to somebody's name belongs to.
+    func openEmojiPack(fileId: Int64) {
+        let _ = (self.context.engine.stickers.resolveInlineStickers(fileIds: [fileId])
+        |> deliverOnMainQueue).startStandalone(next: { [weak self] files in
+            guard let self, let file = files[fileId] else {
+                return
+            }
+            for attribute in file.attributes {
+                if case let .CustomEmoji(_, _, _, packReference) = attribute, let packReference {
+                    self.presentEmojiList(references: [packReference])
+                    break
+                }
+            }
+        })
+    }
+    
     func presentEmojiList(references: [StickerPackReference], previewIconFile: TelegramMediaFile? = nil) {
         guard let packReference = references.first else {
             return

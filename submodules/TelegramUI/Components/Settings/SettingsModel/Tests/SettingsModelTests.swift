@@ -17,6 +17,7 @@ final class SettingsModelTests: XCTestCase {
         f.hasUsername = false
         XCTAssertEqual(self.rows(f, in: .edit), [.photo(hasPhoto: false), .setUsername])
         f.isPremium = true
+        f.canUseEmoji = true
         f.hasEmojiStatus = true
         f.hasPhoto = true
         f.hasUsername = true
@@ -107,18 +108,16 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(self.rows(f, in: .extra), [.passport])
     }
 
-    func testAccountLimitThreeOrFourWithPremiumTestsNotCounted() {
+    func testAccountLimitTestsNotCounted() {
         let free = SettingsAccountKind(isPremium: false, isTest: false)
         let premium = SettingsAccountKind(isPremium: true, isTest: false)
         let test = SettingsAccountKind(isPremium: true, isTest: true)
-        XCTAssertEqual(settingsAddAccountLimit(current: free, others: [free]).reached, false)
-        XCTAssertEqual(settingsAddAccountLimit(current: free, others: [free, free]).reached, true)
-        XCTAssertEqual(settingsAddAccountLimit(current: free, others: [free, free]).count, 3)
-        XCTAssertEqual(settingsAddAccountLimit(current: premium, others: [free, free]).reached, false)
-        XCTAssertEqual(settingsAddAccountLimit(current: free, others: [premium, free]).reached, false)
-        XCTAssertEqual(settingsAddAccountLimit(current: free, others: [free, test, test]).reached, false)
-        // A test current account does not raise the limit.
-        XCTAssertEqual(settingsAddAccountLimit(current: SettingsAccountKind(isPremium: true, isTest: true), others: [free, free]).reached, true)
+        let eight = Array(repeating: free, count: 8)
+        XCTAssertEqual(settingsAddAccountLimit(current: free, others: eight).reached, false)
+        XCTAssertEqual(settingsAddAccountLimit(current: free, others: eight + [free]).reached, true)
+        XCTAssertEqual(settingsAddAccountLimit(current: free, others: eight + [free]).count, 10)
+        XCTAssertEqual(settingsAddAccountLimit(current: premium, others: eight + [premium]).reached, true)
+        XCTAssertEqual(settingsAddAccountLimit(current: free, others: eight + [test, test]).reached, false)
     }
 
     func testTabBadgeAttentionOnlyForWarningsPhoneAndPassword() {

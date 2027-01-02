@@ -41,7 +41,7 @@ public final class EmojiSuggestionsComponent: Component {
                 guard case let .user(user) = peer else {
                     return false
                 }
-                return user.isPremium
+                return user.canUseEmoji
             }
             |> distinctUntilChanged
         }
@@ -113,7 +113,7 @@ public final class EmojiSuggestionsComponent: Component {
                 guard case let .user(user) = peer else {
                     return false
                 }
-                return user.isPremium
+                return user.canUseEmoji
             }
             |> distinctUntilChanged
         }

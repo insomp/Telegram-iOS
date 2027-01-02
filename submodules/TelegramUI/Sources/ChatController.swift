@@ -2430,7 +2430,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             }
                         }
                         
-                        if !strongSelf.presentationInterfaceState.isPremium && mappedUpdatedReactions.count > strongSelf.context.userLimits.maxReactionsPerMessage {
+                        if !SparkNetwork.hasCustomEmoji && !strongSelf.presentationInterfaceState.isPremium && mappedUpdatedReactions.count > strongSelf.context.userLimits.maxReactionsPerMessage {
                             let _ = (ApplicationSpecificNotice.incrementMultipleReactionsSuggestion(accountManager: strongSelf.context.sharedContext.accountManager)
                                      |> deliverOnMainQueue).startStandalone(next: { [weak self] count in
                                 guard let self else {
@@ -5372,6 +5372,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             }))
         }, openPremiumStatusInfo: { [weak self] peerId, sourceView, peerStatus, nameColor in
             guard let self else {
+                return
+            }
+            if SparkNetwork.hasCustomEmoji {
+                if let peerStatus {
+                    self.openEmojiPack(fileId: peerStatus)
+                }
                 return
             }
             
@@ -9024,7 +9030,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     
     func displayEmojiPackTooltip(file: TelegramMediaFile, message: Message) {
         let premiumConfiguration = PremiumConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
-        guard !premiumConfiguration.isPremiumDisabled else {
+        guard SparkNetwork.hasCustomEmoji || !premiumConfiguration.isPremiumDisabled else {
             return
         }
                 

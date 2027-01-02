@@ -678,7 +678,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                 guard let strongSelf = self else {
                     return
                 }
-                strongSelf.hasPremium = peer?.isPremium ?? false
+                strongSelf.hasPremium = peer?.canUseEmoji ?? false
             })
         }
         
@@ -1914,7 +1914,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                             guard case let .user(user) = peer else {
                                 return false
                             }
-                            return user.isPremium
+                            return user.canUseEmoji
                         }
                         |> distinctUntilChanged
                         
@@ -2284,7 +2284,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                             guard case let .user(user) = peer else {
                                 return false
                             }
-                            return user.isPremium
+                            return user.canUseEmoji
                         }
                         |> distinctUntilChanged
                         

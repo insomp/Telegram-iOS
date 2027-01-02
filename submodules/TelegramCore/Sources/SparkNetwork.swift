@@ -52,9 +52,10 @@ public enum SparkNetwork {
         return true
     }
     
-    /// Emoji that are pictures of their own: in messages, as a reaction, next to a name, or as a pattern behind it.
+    /// Emoji that are pictures of their own: in messages, as a reaction, next to a name, or as a pattern behind it. They
+    /// are for everybody here, see `canUseEmoji`.
     public static var hasCustomEmoji: Bool {
-        return false
+        return true
     }
     
     /// What Telegram has for stories only with Premium and this server for everybody: how long they are shown, links
@@ -157,5 +158,18 @@ public enum SparkNetwork {
             return nil
         }
         return hex
+    }
+}
+
+public extension TelegramUser {
+    /// Whether this account can send custom emoji, use them as a reaction and put them next to its name.
+    var canUseEmoji: Bool {
+        return SparkNetwork.hasCustomEmoji || self.isPremium
+    }
+}
+
+public extension EnginePeer {
+    var canUseEmoji: Bool {
+        return SparkNetwork.hasCustomEmoji || self.isPremium
     }
 }
