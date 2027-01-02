@@ -1039,6 +1039,8 @@ private final class StickerPackContainer: ASDisplayNode {
                 case let .result(info, _, installed):
                     if info.flags.contains(.isCreator) && !info.flags.contains(.isEmoji) {
                         buttonColor = installed ? self.presentationData.theme.list.itemAccentColor : self.presentationData.theme.list.itemCheckColors.foregroundColor
+                    } else if info.flags.contains(.isCreator) {
+                        buttonColor = self.presentationData.theme.list.itemCheckColors.foregroundColor
                     } else {
                         buttonColor = installed ? self.presentationData.theme.list.itemDestructiveColor : self.presentationData.theme.list.itemCheckColors.foregroundColor
                     }
@@ -1578,7 +1580,8 @@ private final class StickerPackContainer: ASDisplayNode {
                 return
             }
             if installed, info.flags.contains(.isCreator) && info.flags.contains(.isEmoji) {
-                self.presentDeletePack()
+                // One's own pack of emoji: the button says "Done". The pack is deleted from the menu.
+                self.requestDismiss()
                 return
             }
             self.togglePackInstalled()
@@ -2197,11 +2200,14 @@ private final class StickerPackContainer: ASDisplayNode {
                             buttonBackgroundColor = self.presentationData.theme.list.plainBackgroundColor.withAlphaComponent(0.0)
                             buttonForegroundColor = self.presentationData.theme.list.itemAccentColor
                         }
+                    } else if info.flags.contains(.isCreator) && info.flags.contains(.isEmoji) {
+                        // Emoji are taken out by holding them, and the pack is deleted from the menu.
+                        buttonTitle = self.presentationData.strings.Common_Done
                     } else {
                         if info.id.namespace == Namespaces.ItemCollection.CloudStickerPacks {
                             buttonTitle = self.presentationData.strings.StickerPack_RemoveStickerCount(self.itemCount)
                         } else if info.id.namespace == Namespaces.ItemCollection.CloudEmojiPacks {
-                            buttonTitle = info.flags.contains(.isCreator) ? self.presentationData.strings.EmojiPack_Delete_Title : self.presentationData.strings.StickerPack_RemoveEmojiCount(self.itemCount)
+                            buttonTitle = self.presentationData.strings.StickerPack_RemoveEmojiCount(self.itemCount)
                         } else {
                             buttonTitle = self.presentationData.strings.StickerPack_RemoveMaskCount(self.itemCount)
                         }

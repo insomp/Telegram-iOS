@@ -2105,7 +2105,7 @@
 
 "Conversation.ShareInlineBotLocationConfirmation" = "This bot would like to know your location each time you send it a request. This can be used to provide location-specific results.";
 
-"StickerPack.ErrorNotFound" = "Sorry, this sticker set doesn't seem to exist.";
+"StickerPack.ErrorNotFound" = "Sorry, this pack no longer exists.";
 
 "Camera.TapAndHoldForVideo" = "Tap and hold for video";
 
