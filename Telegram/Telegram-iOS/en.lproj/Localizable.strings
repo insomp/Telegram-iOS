@@ -1516,7 +1516,7 @@
 "StickerPacksSettings.ShowStickersButtonHelp" = "A sticker icon will appear in the input field.";
 
 "StickerPacksSettings.StickerPacksSection" = "STICKER SETS";
-"StickerPacksSettings.ManagingHelp" = "Artists are welcome to add their own sticker sets using our @stickers bot.\n\nTap on a sticker to view and add the whole set.";
+"StickerPacksSettings.ManagingHelp" = "To make your own sticker set, open Stickers in any chat and tap Create Sticker. After you pick a photo, choose Add to Sticker Set.\n\nTap on a sticker to view and add the whole set.";
 
 "StickerPack.BuiltinPackName" = "Great Minds";
 "StickerPack.StickerCount_1" = "1 sticker";
@@ -2982,7 +2982,7 @@ Unused sets are archived when you add more.";
 "Channel.Stickers.Searching" = "Searching...";
 "Channel.Stickers.NotFound" = "No such sticker set found";
 "Channel.Stickers.NotFoundHelp" = "Try again or choose from the list below";
-"Channel.Stickers.CreateYourOwn" = "You can create your own custom sticker set using @stickers bot.";
+"Channel.Stickers.CreateYourOwn" = "To make your own sticker set, open Stickers in any chat and tap Create Sticker. After you pick a photo, choose Add to Sticker Set.";
 
 "MediaPicker.TimerTooltip" = "You can now set a self-destruct timer";
 
@@ -8113,7 +8113,7 @@ Sorry for the inconvenience.";
 
 "EmojiPacksSettings.Title" = "Emoji";
 
-"EmojiStickerSettings.Info" = "Artists are welcome to add their own emoji sets using our @stickers bot.\n\nTap on a message to view and add the whole set.";
+"EmojiStickerSettings.Info" = "To make your own emoji pack, open Stickers in any chat and tap Create Sticker. After you pick a photo, choose Add to Sticker Set, then New Emoji Pack.\n\nTap on a message to view and add the whole set.";
 
 "StickerPack.MaskCount_1" = "1 mask";
 "StickerPack.MaskCount_any" = "%@ masks";
@@ -10747,7 +10747,7 @@ Sorry for the inconvenience.";
 
 "ChannelReactions.GeneralInfoLabel" = "You can add emoji from any emoji pack as a reaction.";
 "ChannelReactions.ReactionsSectionTitle" = "AVAILABLE REACTIONS";
-"ChannelReactions.ReactionsInfoLabel" = "You can also [create your own]() emoji packs and use them.";
+"ChannelReactions.ReactionsInfoLabel" = "You can also use your own emoji packs. To make your own emoji pack, open Stickers in any chat and tap Create Sticker. After you pick a photo, choose Add to Sticker Set, then New Emoji Pack.";
 "ChannelReactions.SaveAction" = "Update Reactions";
 "ChannelReactions.LevelRequiredLabel" = "Level %1$@ Required";
 "ChannelReactions.InputPlaceholder" = "Add Reactions...";
