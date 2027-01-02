@@ -758,6 +758,7 @@
 "Settings.FAQ_URL" = "https://chat.example.org";
 "Settings.FAQ_Intro" = "Somebody from the Sidelane team answers you in a chat, so it can take a while.\n\nNever write a password, a sign-in code or the keys of your wallet there. Support does not need them and never asks for them.";
 "Settings.FAQ_Button" = "FAQ";
+"Settings.PrivacyPolicy" = "Privacy Policy";
 "Settings.SaveIncomingPhotos" = "Save Incoming Photos";
 
 // Notifications and Sounds

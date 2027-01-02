@@ -352,11 +352,23 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         }
     }
     
-    // Somebody answers questions on this server.
-    if let data = context.currentAppConfiguration.with({ $0 }).data, let isOpen = data["support_open"] as? Bool, isOpen {
-        items[.support]!.append(PeerInfoScreenDisclosureItem(id: 0, text: presentationData.strings.Settings_Support, icon: PresentationResourcesSettings.support, action: {
-            interaction.openSettings(.support)
-        }))
+    // What this server has: somebody who answers questions, usual answers and a privacy policy.
+    if let data = context.currentAppConfiguration.with({ $0 }).data {
+        if let isOpen = data["support_open"] as? Bool, isOpen {
+            items[.support]!.append(PeerInfoScreenDisclosureItem(id: 0, text: presentationData.strings.Settings_Support, icon: PresentationResourcesSettings.support, action: {
+                interaction.openSettings(.support)
+            }))
+        }
+        if let url = data["faq_url"] as? String, !url.isEmpty {
+            items[.support]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_FAQ, icon: PresentationResourcesSettings.faq, action: {
+                context.sharedContext.applicationBindings.openUrl(url)
+            }))
+        }
+        if let url = data["privacy_url"] as? String, !url.isEmpty {
+            items[.support]!.append(PeerInfoScreenDisclosureItem(id: 2, text: presentationData.strings.Settings_PrivacyPolicy, icon: PresentationResourcesSettings.security, action: {
+                context.sharedContext.applicationBindings.openUrl(url)
+            }))
+        }
     }
     
     var result: [(AnyHashable, [PeerInfoScreenItem])] = []

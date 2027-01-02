@@ -319,46 +319,12 @@ public func deleteAccountOptionsController(context: AccountContext, navigationCo
         let supportPeer = Promise<EnginePeer.Id?>()
         supportPeer.set(context.engine.peers.supportPeerId())
         
-        var faqUrl = presentationData.strings.Settings_FAQ_URL
-        if faqUrl == "Settings.FAQ_URL" || faqUrl.isEmpty {
-            faqUrl = SparkNetwork.webUrl
-        }
-        let resolvedUrl = resolveInstantViewUrl(account: context.account, url: faqUrl)
-        |> mapToSignal { result -> Signal<ResolvedUrl, NoError> in
-            guard case let .result(result) = result else {
-                return .complete()
-            }
-            return .single(result)
-        }
-
-        let resolvedUrlPromise = Promise<ResolvedUrl>()
-        resolvedUrlPromise.set(resolvedUrl)
-
-        let openFaq: (Promise<ResolvedUrl>) -> Void = { resolvedUrl in
-            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-            let controller = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: nil))
-            presentControllerImpl?(controller, nil)
-            let _ = (resolvedUrl.get()
-            |> take(1)
-            |> deliverOnMainQueue).start(next: { [weak controller] resolvedUrl in
-                controller?.dismiss()
-                dismissImpl?()
-
-                context.sharedContext.openResolvedUrl(resolvedUrl, context: context, urlContext: .generic, navigationController: navigationController, forceExternal: false, forceUpdate: false, openPeer: { peer, navigation in
-                }, sendFile: nil, sendSticker: nil, sendEmoji: nil, requestMessageActionUrlAuth: nil, joinVoiceChat: nil, present: { controller, arguments in
-                    pushControllerImpl?(controller)
-                }, dismissInput: {}, contentContext: nil, progress: nil, completion: nil)
-            })
-        }
         let alertController = AlertScreen(
             context: context,
             title: nil,
             text: presentationData.strings.Settings_FAQ_Intro,
             actions: [
-                .init(title: presentationData.strings.Settings_FAQ_Button, action: {
-                    openFaq(resolvedUrlPromise)
-                    dismissImpl?()
-                }),
+                .init(title: presentationData.strings.Common_Cancel),
                 .init(title: presentationData.strings.Common_OK, type: .default, action: {
                     supportPeerDisposable.set((supportPeer.get()
                     |> take(1)

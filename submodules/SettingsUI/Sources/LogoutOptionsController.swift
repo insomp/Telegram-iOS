@@ -193,42 +193,8 @@ public func logoutOptionsController(context: AccountContext, navigationControlle
         supportPeer.set(context.engine.peers.supportPeerId())
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
         
-        var faqUrl = presentationData.strings.Settings_FAQ_URL
-        if faqUrl == "Settings.FAQ_URL" || faqUrl.isEmpty {
-            faqUrl = SparkNetwork.webUrl
-        }
-        let resolvedUrl = resolveInstantViewUrl(account: context.account, url: faqUrl)
-        |> mapToSignal { result -> Signal<ResolvedUrl, NoError> in
-            guard case let .result(result) = result else {
-                return .complete()
-            }
-            return .single(result)
-        }
-        
-        let resolvedUrlPromise = Promise<ResolvedUrl>()
-        resolvedUrlPromise.set(resolvedUrl)
-        
-        let openFaq: (Promise<ResolvedUrl>) -> Void = { resolvedUrl in
-            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-            let controller = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: nil))
-            presentControllerImpl?(controller, nil)
-            let _ = (resolvedUrl.get()
-            |> take(1)
-            |> deliverOnMainQueue).start(next: { [weak controller] resolvedUrl in
-                controller?.dismiss()
-                dismissImpl?()
-                
-                context.sharedContext.openResolvedUrl(resolvedUrl, context: context, urlContext: .generic, navigationController: navigationController, forceExternal: false, forceUpdate: false, openPeer: { peer, navigation in
-                }, sendFile: nil, sendSticker: nil, sendEmoji: nil, requestMessageActionUrlAuth: nil, joinVoiceChat: nil, present: { controller, arguments in
-                    presentControllerImpl?(controller, nil)
-                }, dismissInput: {}, contentContext: nil, progress: nil, completion: nil)
-            })
-        }
-        
         presentControllerImpl?(textAlertController(context: context, title: nil, text: presentationData.strings.Settings_FAQ_Intro, actions: [
-            TextAlertAction(type: .genericAction, title: presentationData.strings.Settings_FAQ_Button, action: {
-                openFaq(resolvedUrlPromise)
-                dismissImpl?()
+            TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {
             }),
             TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {
                 supportPeerDisposable.set((supportPeer.get()
