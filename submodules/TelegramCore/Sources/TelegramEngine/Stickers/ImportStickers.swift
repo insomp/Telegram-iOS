@@ -428,11 +428,22 @@ func _internal_addStickerToStickerSet(account: Account, packReference: StickerPa
                 return .complete()
             }
             return account.postbox.transaction { transaction -> Bool in
-                if transaction.getItemCollectionInfo(collectionId: info.id) != nil {
+                let isInstalled = transaction.getItemCollectionInfo(collectionId: info.id) != nil
+                if isInstalled {
                     transaction.replaceItemCollectionItems(collectionId: info.id, items: items)
                 }
                 cacheStickerPack(transaction: transaction, info: info, items: items)
-                return true
+                return isInstalled
+            }
+            |> mapToSignal { isInstalled -> Signal<Bool, NoError> in
+                if isInstalled {
+                    return .single(true)
+                }
+                // Who adds to an own pack that was removed has it again, as on Android.
+                return _internal_addStickerPackInteractively(postbox: account.postbox, info: info, items: items, noDelay: true)
+                |> map { _ -> Bool in
+                    return true
+                }
             }
             |> castError(AddStickerToSetError.self)
         }

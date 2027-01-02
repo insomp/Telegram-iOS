@@ -8378,9 +8378,14 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                     |> `catch` { _ -> Signal<CreateStickerSetStatus, UploadStickerError> in
                                         return .fail(.generic)
                                     }
-                                    |> mapToSignal { innerStatus in
-                                        if case let .complete(info, _) = innerStatus {
-                                            return .single((status, (.id(id: info.id.id, accessHash: info.accessHash), title)))
+                                    |> mapToSignal { innerStatus -> Signal<(UploadStickerStatus, (StickerPackReference, String)?), UploadStickerError> in
+                                        if case let .complete(info, items) = innerStatus {
+                                            // One has the pack that one made, as on Android and with imported packs.
+                                            return context.engine.stickers.addStickerPackInteractively(info: info, items: items, noDelay: true)
+                                            |> castError(UploadStickerError.self)
+                                            |> map { _ -> (UploadStickerStatus, (StickerPackReference, String)?) in
+                                                return (status, (.id(id: info.id.id, accessHash: info.accessHash), title))
+                                            }
                                         } else {
                                             return .complete()
                                         }
