@@ -692,6 +692,8 @@ func managedApplyPendingMessageStarsReactionsActions(postbox: Postbox, network: 
 private func synchronizeMessageReactions(transaction: Transaction, postbox: Postbox, network: Network, stateManager: AccountStateManager, id: MessageId) -> Signal<Never, NoError> {
     return requestUpdateMessageReaction(postbox: postbox, network: network, stateManager: stateManager, messageId: id)
     |> `catch` { _ -> Signal<Never, NoError> in
+        // Perhaps the emoji was deleted. On its own: the removal of the pending action below ends this signal.
+        let _ = _internal_forgetDeletedRecentEmoji(postbox: postbox, network: network).start()
         return postbox.transaction { transaction -> Void in
             transaction.setPendingMessageAction(type: .updateReaction, id: id, action: nil)
             transaction.updateMessage(id, update: { currentMessage in

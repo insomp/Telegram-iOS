@@ -212,6 +212,7 @@ final class AccountTaskManager {
                     if !refreshOnCore {
                         tasks.add(managedRecentReactions(postbox: self.stateManager.postbox, network: self.stateManager.network).start())
                     }
+                    tasks.add(managedDeletedRecentEmoji(postbox: self.stateManager.postbox, network: self.stateManager.network).start())
                     if !refreshOnCore {
                         tasks.add(managedDefaultTagReactions(postbox: self.stateManager.postbox, network: self.stateManager.network).start())
                     }

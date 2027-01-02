@@ -562,3 +562,76 @@ func managedTopReactions(postbox: Postbox, network: Network) -> Signal<Void, NoE
 func managedDefaultTagReactions(postbox: Postbox, network: Network) -> Signal<Void, NoError> {
     return managedOrderedList(postbox: postbox, network: network, source: defaultTagReactionsSource(postbox: postbox, network: network), asksWithHashZero: false, period: 3.0 * 60.0 * 60.0)
 }
+
+/// Asks the server which of the recently used custom emoji and reactions are still there, and takes out the others:
+/// their pack, or they themselves, were deleted. For a deleted one the server gives a question mark that is in no pack.
+func _internal_forgetDeletedRecentEmoji(postbox: Postbox, network: Network) -> Signal<Never, NoError> {
+    return postbox.transaction { transaction -> [Int64] in
+        var fileIds: [Int64] = []
+        for itemId in transaction.getOrderedListItemIds(collectionId: Namespaces.OrderedItemList.CloudRecentReactions) {
+            if case let .custom(mediaId) = RecentReactionItemId(itemId).id, !fileIds.contains(mediaId.id) {
+                fileIds.append(mediaId.id)
+            }
+        }
+        for itemId in transaction.getOrderedListItemIds(collectionId: Namespaces.OrderedItemList.LocalRecentEmoji) {
+            if case let .media(mediaId) = RecentEmojiItemId(itemId).id, !fileIds.contains(mediaId.id) {
+                fileIds.append(mediaId.id)
+            }
+        }
+        return fileIds
+    }
+    |> mapToSignal { fileIds -> Signal<[Api.Document], NoError> in
+        if fileIds.isEmpty {
+            return .single([])
+        }
+        // 200 is the most the server takes.
+        return network.request(Api.functions.messages.getCustomEmojiDocuments(documentId: Array(fileIds.prefix(200))))
+        |> `catch` { _ -> Signal<[Api.Document], NoError> in
+            return .single([])
+        }
+    }
+    |> mapToSignal { documents -> Signal<Never, NoError> in
+        var deletedIds: [MediaId] = []
+        for document in documents {
+            guard let file = telegramMediaFileFromApiDocument(document, altDocuments: []) else {
+                continue
+            }
+            for attribute in file.attributes {
+                if case let .CustomEmoji(_, _, _, packReference) = attribute, packReference == nil {
+                    deletedIds.append(file.fileId)
+                }
+            }
+        }
+        if deletedIds.isEmpty {
+            return .complete()
+        }
+        return postbox.transaction { transaction -> Void in
+            for mediaId in deletedIds {
+                transaction.removeOrderedItemListItem(collectionId: Namespaces.OrderedItemList.CloudRecentReactions, itemId: RecentReactionItemId(mediaId).rawValue)
+                transaction.removeOrderedItemListItem(collectionId: Namespaces.OrderedItemList.LocalRecentEmoji, itemId: RecentEmojiItemId(mediaId).rawValue)
+            }
+        }
+        |> ignoreValues
+    }
+}
+
+/// Looks for deleted emoji in the recently used ones after the start, and whenever an installed emoji pack changes or goes.
+func managedDeletedRecentEmoji(postbox: Postbox, network: Network) -> Signal<Never, NoError> {
+    let key = PostboxViewKey.itemCollectionInfos(namespaces: [Namespaces.ItemCollection.CloudEmojiPacks])
+    return postbox.combinedView(keys: [key])
+    |> map { views -> [String] in
+        guard let view = views.views[key] as? ItemCollectionInfosView, let entries = view.entriesByNamespace[Namespaces.ItemCollection.CloudEmojiPacks] else {
+            return []
+        }
+        return entries.map { entry -> String in
+            let hash = (entry.info as? StickerPackCollectionInfo)?.hash ?? 0
+            return "\(entry.id.id) \(hash) \(entry.count)"
+        }
+    }
+    |> distinctUntilChanged
+    |> mapToSignal { _ -> Signal<Never, NoError> in
+        // Several changes in a row are one.
+        return _internal_forgetDeletedRecentEmoji(postbox: postbox, network: network)
+        |> delay(1.0, queue: Queue.concurrentDefaultQueue())
+    }
+}

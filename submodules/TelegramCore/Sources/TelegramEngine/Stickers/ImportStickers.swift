@@ -342,6 +342,10 @@ func _internal_deleteStickerSet(account: Account, packReference: StickerPackRefe
         |> castError(DeleteStickerSetError.self)
     }
     |> ignoreValues
+    |> then(
+        _internal_forgetDeletedRecentEmoji(postbox: account.postbox, network: account.network)
+        |> castError(DeleteStickerSetError.self)
+    )
 }
 
 public enum AddStickerToSetError {
@@ -485,6 +489,10 @@ func _internal_deleteStickerFromStickerSet(account: Account, sticker: FileMediaR
         }
         |> castError(DeleteStickerError.self)
         |> ignoreValues
+        |> then(
+            _internal_forgetDeletedRecentEmoji(postbox: account.postbox, network: account.network)
+            |> castError(DeleteStickerError.self)
+        )
     }
 }
 
