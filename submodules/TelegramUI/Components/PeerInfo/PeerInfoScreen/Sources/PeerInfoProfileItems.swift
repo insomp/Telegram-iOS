@@ -445,7 +445,7 @@ func infoItems(
         }
         
         if !isMyProfile {
-            if !data.isContact, user.botInfo == nil {
+            if !data.isContact, user.botInfo == nil, !user.flags.contains(.isSupport) {
                 items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(id: ItemAddToContacts, text: presentationData.strings.PeerInfo_AddToContacts, action: {
                     interaction.openAddContact()
                 }))

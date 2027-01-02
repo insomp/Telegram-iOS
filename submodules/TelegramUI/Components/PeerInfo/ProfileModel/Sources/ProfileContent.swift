@@ -446,7 +446,7 @@ public func profileContent(_ s: ProfileSnapshot) -> ProfileContent {
 
     var actionRows: [ProfileActionRow] = []
     // My Profile has none of them (today's are under `!isMyProfile`, PIT:446).
-    if !s.isMyProfile && !s.isContact && !s.isBot {
+    if !s.isMyProfile && !s.isContact && !s.isSupport && !s.isBot {
         actionRows.append(.addToContacts)
     }
     if s.isMyProfile {
